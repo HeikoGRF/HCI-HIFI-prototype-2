@@ -184,6 +184,47 @@ export type Database = {
         }
         Relationships: []
       }
+      study_plans: {
+        Row: {
+          created_at: string | null
+          deck_id: string
+          estimated_hours_per_week: number | null
+          goal_date: string
+          id: string
+          target_mastery_percentage: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          deck_id: string
+          estimated_hours_per_week?: number | null
+          goal_date: string
+          id?: string
+          target_mastery_percentage?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          deck_id?: string
+          estimated_hours_per_week?: number | null
+          goal_date?: string
+          id?: string
+          target_mastery_percentage?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_deck"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "decks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_sessions: {
         Row: {
           cards_studied: number | null
