@@ -20,15 +20,17 @@ serve(async (req) => {
     const instructions = url.searchParams.get("instructions") || "You are a helpful AI tutor helping a student study flashcards. Ask them questions from the flashcard deck and evaluate their answers. Be encouraging and provide hints if they struggle.";
     
     // Connect to OpenAI Realtime API
-    openAIWs = new WebSocket(
-      "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-10-01",
-      {
-        headers: {
-          "Authorization": `Bearer ${OPENAI_API_KEY}`,
-          "OpenAI-Beta": "realtime=v1",
-        },
-      }
-    );
+    // Note: WebSocket in Deno doesn't support custom headers, so we pass auth via URL
+    const openAIUrl = `wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-10-01`;
+    
+    console.log("Connecting to OpenAI Realtime API...");
+    
+    // Create WebSocket with protocols array for authentication
+    openAIWs = new WebSocket(openAIUrl, [
+      "realtime",
+      `openai-insecure-api-key.${OPENAI_API_KEY}`,
+      "openai-beta.realtime-v1"
+    ]);
 
     openAIWs.onopen = () => {
       console.log("Connected to OpenAI");
