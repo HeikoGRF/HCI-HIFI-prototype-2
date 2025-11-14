@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Sparkles, Loader2 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 
 interface AITutorProps {
   question: string;
@@ -128,8 +129,8 @@ const AITutor = ({ question, answer }: AITutorProps) => {
         </div>
 
         {tutorResponse && (
-          <div className="p-4 rounded-lg bg-muted">
-            <p className="text-sm whitespace-pre-wrap">{tutorResponse}</p>
+          <div className="p-4 rounded-lg bg-muted prose prose-sm max-w-none dark:prose-invert">
+            <ReactMarkdown>{tutorResponse}</ReactMarkdown>
           </div>
         )}
       </CardContent>

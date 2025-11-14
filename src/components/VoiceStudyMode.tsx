@@ -42,9 +42,9 @@ Your role:
 - After they answer, tell them if they're correct and provide the full answer for reference`;
 
       // Connect to voice endpoint
-      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID || 'igrpkbrhnqtnsqadozek';
-      const wsUrl = `wss://${projectId}.supabase.co/functions/v1/realtime-voice?instructions=${encodeURIComponent(instructions)}`;
+      const wsUrl = `wss://igrpkbrhnqtnsqadozek.functions.supabase.co/realtime-voice?instructions=${encodeURIComponent(instructions)}`;
       
+      console.log('Connecting to voice endpoint:', wsUrl);
       wsRef.current = new WebSocket(wsUrl);
 
       wsRef.current.onopen = async () => {
