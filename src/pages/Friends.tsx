@@ -31,14 +31,20 @@ export default function Friends() {
   const loadFriends = async (userId: string) => {
     const { data } = await supabase
       .from("friendships")
-      .select("*, profiles!friendships_addressee_id_fkey(id, username), profiles!friendships_requester_id_fkey(id, username)")
+      .select(`
+        id,
+        requester_id,
+        addressee_id,
+        requester:profiles!friendships_requester_id_fkey(id, username),
+        addressee:profiles!friendships_addressee_id_fkey(id, username)
+      `)
       .eq("status", "accepted")
       .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
 
     if (data) {
       const friendsData = data.map((f: any) => ({
         friendshipId: f.id,
-        profile: f.requester_id === userId ? f.profiles : f.profiles,
+        profile: f.requester_id === userId ? f.addressee : f.requester,
       }));
       setFriends(friendsData);
     }
@@ -47,7 +53,11 @@ export default function Friends() {
   const loadPendingRequests = async (userId: string) => {
     const { data } = await supabase
       .from("friendships")
-      .select("*, profiles!friendships_requester_id_fkey(id, username)")
+      .select(`
+        id,
+        requester_id,
+        requester:profiles!friendships_requester_id_fkey(id, username)
+      `)
       .eq("addressee_id", userId)
       .eq("status", "pending");
 
@@ -57,7 +67,11 @@ export default function Friends() {
   const loadSentRequests = async (userId: string) => {
     const { data } = await supabase
       .from("friendships")
-      .select("*, profiles!friendships_addressee_id_fkey(id, username)")
+      .select(`
+        id,
+        addressee_id,
+        addressee:profiles!friendships_addressee_id_fkey(id, username)
+      `)
       .eq("requester_id", userId)
       .eq("status", "pending");
 
@@ -67,19 +81,39 @@ export default function Friends() {
   const sendFriendRequest = async () => {
     if (!user || !searchEmail.trim()) return;
 
-    const { data: targetUser } = await supabase
+    // Search by username or email
+    const { data: targetUsers } = await supabase
       .from("profiles")
-      .select("id")
-      .ilike("username", searchEmail.trim())
-      .single();
+      .select("id, username")
+      .or(`username.ilike.%${searchEmail.trim()}%`)
+      .limit(5);
 
-    if (!targetUser) {
+    if (!targetUsers || targetUsers.length === 0) {
       toast({ title: "User not found", variant: "destructive" });
       return;
     }
 
+    // If multiple matches, take the first one
+    const targetUser = targetUsers[0];
+
     if (targetUser.id === user.id) {
       toast({ title: "You cannot add yourself", variant: "destructive" });
+      return;
+    }
+
+    // Check if friendship already exists
+    const { data: existingFriendship } = await supabase
+      .from("friendships")
+      .select("id, status")
+      .or(`and(requester_id.eq.${user.id},addressee_id.eq.${targetUser.id}),and(requester_id.eq.${targetUser.id},addressee_id.eq.${user.id})`)
+      .maybeSingle();
+
+    if (existingFriendship) {
+      if (existingFriendship.status === "accepted") {
+        toast({ title: "Already friends", variant: "destructive" });
+      } else {
+        toast({ title: "Friend request already sent", variant: "destructive" });
+      }
       return;
     }
 
@@ -88,9 +122,9 @@ export default function Friends() {
       .insert({ requester_id: user.id, addressee_id: targetUser.id, status: "pending" });
 
     if (error) {
-      toast({ title: "Request already sent or exists", variant: "destructive" });
+      toast({ title: "Error sending request", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Friend request sent!" });
+      toast({ title: `Friend request sent to ${targetUser.username}!` });
       setSearchEmail("");
       loadSentRequests(user.id);
     }
@@ -176,7 +210,7 @@ export default function Friends() {
               <Card key={request.id} className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <User className="h-10 w-10 text-muted-foreground" />
-                  <span className="font-medium">{request.profiles.username}</span>
+                  <span className="font-medium">{request.requester?.username || "Unknown"}</span>
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => acceptRequest(request.id)}>
@@ -201,7 +235,7 @@ export default function Friends() {
               <Card key={request.id} className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <User className="h-10 w-10 text-muted-foreground" />
-                  <span className="font-medium">{request.profiles.username}</span>
+                  <span className="font-medium">{request.addressee?.username || "Unknown"}</span>
                 </div>
                 <span className="text-sm text-muted-foreground">Pending</span>
               </Card>

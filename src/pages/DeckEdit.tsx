@@ -54,10 +54,30 @@ const DeckEdit = () => {
         .from("decks")
         .select("*")
         .eq("id", deckId)
-        .eq("user_id", user.id)
         .single();
 
       if (deckError) throw deckError;
+
+      // Check if user owns the deck or if it's a saved public deck
+      const isOwner = deckData.user_id === user.id;
+      const { data: savedDeck } = await supabase
+        .from("user_saved_decks")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("deck_id", deckId)
+        .maybeSingle();
+
+      const canEdit = isOwner || (deckData.is_public && savedDeck);
+
+      if (!canEdit) {
+        toast({
+          title: "Access denied",
+          description: "You don't have permission to edit this deck.",
+          variant: "destructive",
+        });
+        navigate("/dashboard");
+        return;
+      }
 
       setDeck(deckData);
       setTitle(deckData.title);
