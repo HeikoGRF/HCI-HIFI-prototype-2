@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, BookOpen, Edit, Play, Target, TrendingUp, Calendar, Clock } from "lucide-react";
 import { StudyPlanDialog } from "@/components/StudyPlanDialog";
 import { calculateStudyPlanRecommendation } from "@/utils/studyPlanCalculator";
+import DeckRoadmap from "@/components/DeckRoadmap";
 
 interface Subtopic {
   id: string;
@@ -49,12 +50,12 @@ const DeckDetails = () => {
         return;
       }
 
-      // Load deck
+      // Load deck (own or public)
       const { data: deckData, error: deckError } = await supabase
         .from("decks")
         .select("*")
         .eq("id", deckId)
-        .eq("user_id", user.id)
+        .or(`user_id.eq.${user.id},is_public.eq.true`)
         .maybeSingle();
 
       if (deckError) throw deckError;
@@ -344,6 +345,16 @@ const DeckDetails = () => {
               </Button>
             </CardContent>
           </Card>
+        )}
+
+        {/* Friend Progress Roadmap */}
+        {deck?.is_public && subtopics.length > 0 && (
+          <div className="mb-6">
+            <DeckRoadmap 
+              deckId={deckId!} 
+              subtopics={subtopics.map(s => ({ id: s.id, name: s.name }))} 
+            />
+          </div>
         )}
 
         {/* Subtopics */}
