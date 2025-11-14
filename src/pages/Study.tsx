@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Trophy, Zap, Target, Mic } from "lucide-react";
+import { ArrowLeft, Trophy, Zap, Target, Mic, Filter } from "lucide-react";
 import FlashcardDisplay from "@/components/FlashcardDisplay";
 import PomodoroTimer from "@/components/PomodoroTimer";
 import AITutor from "@/components/AITutor";
 import VoiceStudyMode from "@/components/VoiceStudyMode";
+import FlashcardVoting from "@/components/FlashcardVoting";
+import AlternativeSolutions from "@/components/AlternativeSolutions";
 import { calculateNextReview, calculateXP, Difficulty } from "@/utils/spacedRepetition";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Flashcard {
   id: string;
@@ -21,6 +24,8 @@ interface Flashcard {
   ease_factor?: number;
   interval?: number;
   repetitions?: number;
+  upvotes?: number;
+  downvotes?: number;
 }
 
 interface SessionStats {
@@ -50,10 +55,25 @@ const Study = () => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [studyMode, setStudyMode] = useState<'regular' | 'voice'>('regular');
+  const [minUpvotes, setMinUpvotes] = useState<number>(0);
+  const [allFlashcards, setAllFlashcards] = useState<Flashcard[]>([]);
 
   useEffect(() => {
     loadStudySession();
   }, [deckId, subtopicId]);
+
+  const filterFlashcards = (cards: Flashcard[], threshold: number) => {
+    const filtered = cards.filter((card: any) => card.upvotes >= threshold);
+    setFlashcards(filtered);
+    setCurrentIndex(0);
+    setIsFlipped(false);
+  };
+
+  const handleMinUpvotesChange = (value: string) => {
+    const threshold = parseInt(value);
+    setMinUpvotes(threshold);
+    filterFlashcards(allFlashcards, threshold);
+  };
 
   const loadStudySession = async () => {
     try {
@@ -364,9 +384,25 @@ const Study = () => {
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-xl">{deck?.title}</CardTitle>
-                  <span className="text-sm text-muted-foreground">
-                    {currentIndex + 1} / {flashcards.length}
-                  </span>
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <Filter className="h-4 w-4 text-muted-foreground" />
+                      <Select value={minUpvotes.toString()} onValueChange={handleMinUpvotesChange}>
+                        <SelectTrigger className="w-[140px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="0">All Cards</SelectItem>
+                          <SelectItem value="1">1+ Upvotes</SelectItem>
+                          <SelectItem value="5">5+ Upvotes</SelectItem>
+                          <SelectItem value="10">10+ Upvotes</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <span className="text-sm text-muted-foreground">
+                      {currentIndex + 1} / {flashcards.length}
+                    </span>
+                  </div>
                 </div>
                 <Progress value={progress} className="h-2" />
               </CardHeader>
@@ -379,6 +415,28 @@ const Study = () => {
               isFlipped={isFlipped}
               onFlip={setIsFlipped}
             />
+
+            {/* Voting */}
+            {isFlipped && (
+              <Card className="shadow-card">
+                <CardContent className="pt-6">
+                  <FlashcardVoting
+                    flashcardId={currentCard.id}
+                    upvotes={currentCard.upvotes || 0}
+                    downvotes={currentCard.downvotes || 0}
+                  />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Alternative Solutions */}
+            {isFlipped && (
+              <Card className="shadow-card">
+                <CardContent className="pt-6">
+                  <AlternativeSolutions flashcardId={currentCard.id} />
+                </CardContent>
+              </Card>
+            )}
 
             {/* Response Buttons */}
             <Card className="shadow-card">

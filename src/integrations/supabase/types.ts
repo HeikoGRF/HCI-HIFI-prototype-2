@@ -109,6 +109,63 @@ export type Database = {
           },
         ]
       }
+      flashcard_solutions: {
+        Row: {
+          created_at: string | null
+          downvotes: number | null
+          flashcard_id: string
+          id: string
+          solution_text: string
+          updated_at: string | null
+          upvotes: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          downvotes?: number | null
+          flashcard_id: string
+          id?: string
+          solution_text: string
+          updated_at?: string | null
+          upvotes?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          downvotes?: number | null
+          flashcard_id?: string
+          id?: string
+          solution_text?: string
+          updated_at?: string | null
+          upvotes?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      flashcard_votes: {
+        Row: {
+          created_at: string | null
+          flashcard_id: string
+          id: string
+          user_id: string
+          vote_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          flashcard_id: string
+          id?: string
+          user_id: string
+          vote_type: string
+        }
+        Update: {
+          created_at?: string | null
+          flashcard_id?: string
+          id?: string
+          user_id?: string
+          vote_type?: string
+        }
+        Relationships: []
+      }
       flashcards: {
         Row: {
           answer: string
@@ -160,6 +217,33 @@ export type Database = {
           },
         ]
       }
+      friendships: {
+        Row: {
+          addressee_id: string
+          created_at: string | null
+          id: string
+          requester_id: string
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          addressee_id: string
+          created_at?: string | null
+          id?: string
+          requester_id: string
+          status: string
+          updated_at?: string | null
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string | null
+          id?: string
+          requester_id?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -181,6 +265,30 @@ export type Database = {
           id?: string
           updated_at?: string | null
           username?: string | null
+        }
+        Relationships: []
+      }
+      solution_votes: {
+        Row: {
+          created_at: string | null
+          id: string
+          solution_id: string
+          user_id: string
+          vote_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          solution_id: string
+          user_id: string
+          vote_type: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          solution_id?: string
+          user_id?: string
+          vote_type?: string
         }
         Relationships: []
       }
@@ -304,6 +412,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_saved_decks: {
+        Row: {
+          created_at: string | null
+          deck_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          deck_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          deck_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_stats: {
         Row: {
