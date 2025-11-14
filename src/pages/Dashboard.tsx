@@ -5,7 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Target, BarChart3 } from "lucide-react";
+import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Target, BarChart3, FolderOpen } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 interface UserStats {
   current_streak: number;
@@ -19,6 +25,7 @@ interface Deck {
   title: string;
   description: string;
   card_count: number;
+  subtopics?: Array<{ id: string; name: string }>;
 }
 
 const Dashboard = () => {
@@ -64,7 +71,7 @@ const Dashboard = () => {
         setStats(statsData);
       }
 
-      // Load decks with card count
+      // Load decks with card count and subtopics
       const { data: decksData } = await supabase
         .from("decks")
         .select(`
@@ -76,13 +83,25 @@ const Dashboard = () => {
         .eq("user_id", userId);
 
       if (decksData) {
-        const formattedDecks = decksData.map(deck => ({
-          id: deck.id,
-          title: deck.title,
-          description: deck.description,
-          card_count: deck.flashcards?.[0]?.count || 0
-        }));
-        setDecks(formattedDecks);
+        // Load subtopics for each deck
+        const decksWithSubtopics = await Promise.all(
+          decksData.map(async (deck) => {
+            const { data: subtopicsData } = await supabase
+              .from("subtopics")
+              .select("id, name")
+              .eq("deck_id", deck.id)
+              .order("created_at");
+
+            return {
+              id: deck.id,
+              title: deck.title,
+              description: deck.description,
+              card_count: deck.flashcards?.[0]?.count || 0,
+              subtopics: subtopicsData || []
+            };
+          })
+        );
+        setDecks(decksWithSubtopics);
       }
     } catch (error: any) {
       toast({
@@ -236,7 +255,33 @@ const Dashboard = () => {
                       <span className="text-muted-foreground">
                         {deck.card_count} cards
                       </span>
+                      {deck.subtopics && deck.subtopics.length > 0 && (
+                        <span className="text-sm text-muted-foreground flex items-center gap-1">
+                          <FolderOpen className="w-4 h-4" />
+                          {deck.subtopics.length} topics
+                        </span>
+                      )}
                     </div>
+
+                    {deck.subtopics && deck.subtopics.length > 0 && (
+                      <Accordion type="single" collapsible className="mb-3">
+                        <AccordionItem value="subtopics" className="border-0">
+                          <AccordionTrigger className="py-2 text-sm hover:no-underline">
+                            View Subtopics
+                          </AccordionTrigger>
+                          <AccordionContent>
+                            <div className="space-y-1 pt-1">
+                              {deck.subtopics.map((subtopic) => (
+                                <div key={subtopic.id} className="text-sm text-muted-foreground pl-2 py-1">
+                                  • {subtopic.name}
+                                </div>
+                              ))}
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      </Accordion>
+                    )}
+
                     <div className="flex gap-2">
                       <Button 
                         size="sm" 

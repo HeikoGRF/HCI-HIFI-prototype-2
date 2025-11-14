@@ -117,6 +117,7 @@ export type Database = {
           downvotes: number | null
           id: string
           question: string
+          subtopic_id: string | null
           updated_at: string | null
           upvotes: number | null
         }
@@ -127,6 +128,7 @@ export type Database = {
           downvotes?: number | null
           id?: string
           question: string
+          subtopic_id?: string | null
           updated_at?: string | null
           upvotes?: number | null
         }
@@ -137,6 +139,7 @@ export type Database = {
           downvotes?: number | null
           id?: string
           question?: string
+          subtopic_id?: string | null
           updated_at?: string | null
           upvotes?: number | null
         }
@@ -146,6 +149,13 @@ export type Database = {
             columns: ["deck_id"]
             isOneToOne: false
             referencedRelation: "decks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flashcards_subtopic_id_fkey"
+            columns: ["subtopic_id"]
+            isOneToOne: false
+            referencedRelation: "subtopics"
             referencedColumns: ["id"]
           },
         ]
@@ -218,6 +228,38 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subtopics: {
+        Row: {
+          created_at: string
+          deck_id: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deck_id: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deck_id?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subtopics_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "decks"
             referencedColumns: ["id"]
           },
         ]
