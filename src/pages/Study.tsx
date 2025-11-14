@@ -340,6 +340,44 @@ const Study = () => {
     );
   }
 
+  if (flashcards.length === 0) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-card shadow-card">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                onClick={() => navigate(`/deck/${deckId}`)}
+                className="gap-2"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to Deck
+              </Button>
+            </div>
+          </div>
+        </header>
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle>No Flashcards Available</CardTitle>
+              <CardDescription>
+                {minUpvotes > 0 
+                  ? `No flashcards found with ${minUpvotes}+ upvotes. Try lowering the filter threshold.`
+                  : "This subtopic doesn't have any flashcards yet."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button onClick={() => navigate(`/deck/${deckId}`)}>
+                Return to Deck
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
   const currentCard = flashcards[currentIndex];
   const progress = ((currentIndex) / flashcards.length) * 100;
 
