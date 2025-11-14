@@ -31,13 +31,12 @@ interface SessionStats {
 }
 
 const Study = () => {
-  const { deckId } = useParams();
+  const { deckId, subtopicId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
   
   const [deck, setDeck] = useState<any>(null);
-  const [subtopics, setSubtopics] = useState<any[]>([]);
-  const [selectedSubtopic, setSelectedSubtopic] = useState<string | null>(null);
+  const [subtopicName, setSubtopicName] = useState<string>("");
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [sessionStats, setSessionStats] = useState<SessionStats>({
@@ -54,7 +53,7 @@ const Study = () => {
 
   useEffect(() => {
     loadStudySession();
-  }, [deckId, selectedSubtopic]);
+  }, [deckId, subtopicId]);
 
   const loadStudySession = async () => {
     try {
@@ -74,24 +73,32 @@ const Study = () => {
       if (deckError) throw deckError;
       setDeck(deckData);
 
-      // Load subtopics
-      const { data: subtopicsData } = await supabase
-        .from("subtopics")
-        .select("*")
-        .eq("deck_id", deckId)
-        .order("created_at");
+      // Load subtopic name if studying a specific subtopic
+      if (subtopicId && subtopicId !== "unassigned") {
+        const { data: subtopicData } = await supabase
+          .from("subtopics")
+          .select("name")
+          .eq("id", subtopicId)
+          .maybeSingle();
+        
+        if (subtopicData) {
+          setSubtopicName(subtopicData.name);
+        }
+      } else if (subtopicId === "unassigned") {
+        setSubtopicName("Unassigned Cards");
+      }
 
-      setSubtopics(subtopicsData || []);
-
-      // Load flashcards
+      // Load flashcards for the specific subtopic
       let query = supabase
         .from("flashcards")
         .select("*")
         .eq("deck_id", deckId);
 
-      // Filter by subtopic if selected
-      if (selectedSubtopic) {
-        query = query.eq("subtopic_id", selectedSubtopic);
+      // Filter by subtopic
+      if (subtopicId === "unassigned") {
+        query = query.is("subtopic_id", null);
+      } else if (subtopicId) {
+        query = query.eq("subtopic_id", subtopicId);
       }
 
       const { data: cardsData, error: cardsError } = await query;
@@ -320,48 +327,25 @@ const Study = () => {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card shadow-card">
         <div className="container mx-auto px-4 py-4">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/dashboard")}
-            className="gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Exit Study
-          </Button>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              onClick={() => navigate(`/deck/${deckId}`)}
+              className="gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Deck
+            </Button>
+            {subtopicName && (
+              <div className="text-sm text-muted-foreground">
+                Studying: <span className="font-medium text-foreground">{subtopicName}</span>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* Subtopic Selector */}
-        {subtopics.length > 0 && (
-          <Card className="shadow-card mb-6">
-            <CardHeader>
-              <CardTitle className="text-base">Filter by Subtopic</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  onClick={() => setSelectedSubtopic(null)}
-                  variant={selectedSubtopic === null ? "default" : "outline"}
-                  size="sm"
-                >
-                  All Cards
-                </Button>
-                {subtopics.map((subtopic) => (
-                  <Button
-                    key={subtopic.id}
-                    onClick={() => setSelectedSubtopic(subtopic.id)}
-                    variant={selectedSubtopic === subtopic.id ? "default" : "outline"}
-                    size="sm"
-                  >
-                    {subtopic.name}
-                  </Button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         <Tabs value={studyMode} onValueChange={(v) => setStudyMode(v as 'regular' | 'voice')} className="space-y-6">
           <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
             <TabsTrigger value="regular">Regular Study</TabsTrigger>

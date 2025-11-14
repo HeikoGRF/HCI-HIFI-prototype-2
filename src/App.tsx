@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import DeckDetails from "./pages/DeckDetails";
 import CreateDeck from "./pages/CreateDeck";
 import DeckEdit from "./pages/DeckEdit";
 import Study from "./pages/Study";
@@ -26,8 +27,9 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/statistics" element={<Statistics />} />
           <Route path="/deck/new" element={<CreateDeck />} />
+          <Route path="/deck/:deckId" element={<DeckDetails />} />
           <Route path="/deck/:deckId/edit" element={<DeckEdit />} />
-          <Route path="/study/:deckId" element={<Study />} />
+          <Route path="/study/:deckId/:subtopicId" element={<Study />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
