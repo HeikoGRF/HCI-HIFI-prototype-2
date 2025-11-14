@@ -88,7 +88,20 @@ Generate exactly ${count} flashcards in JSON format as an array of objects with 
     
     let flashcards;
     try {
-      const content = data.choices[0].message.content;
+      let content = data.choices[0].message.content;
+      
+      // Strip markdown code blocks if present
+      content = content.trim();
+      if (content.startsWith('```json')) {
+        content = content.slice(7); // Remove ```json
+      } else if (content.startsWith('```')) {
+        content = content.slice(3); // Remove ```
+      }
+      if (content.endsWith('```')) {
+        content = content.slice(0, -3); // Remove trailing ```
+      }
+      content = content.trim();
+      
       const parsed = JSON.parse(content);
       
       // Handle different response formats
