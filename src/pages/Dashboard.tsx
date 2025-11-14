@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Target } from "lucide-react";
+import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Target, BarChart3 } from "lucide-react";
 
 interface UserStats {
   current_streak: number;
@@ -126,9 +126,14 @@ const Dashboard = () => {
             </div>
             <h1 className="text-2xl font-bold">FlashMind</h1>
           </div>
-          <Button variant="ghost" size="icon" onClick={handleSignOut}>
-            <LogOut className="w-5 h-5" />
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/statistics")}>
+              <BarChart3 className="w-5 h-5" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={handleSignOut}>
+              <LogOut className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
       </header>
 

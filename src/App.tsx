@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import CreateDeck from "./pages/CreateDeck";
 import DeckEdit from "./pages/DeckEdit";
 import Study from "./pages/Study";
+import Statistics from "./pages/Statistics";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -23,6 +24,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/statistics" element={<Statistics />} />
           <Route path="/deck/new" element={<CreateDeck />} />
           <Route path="/deck/:deckId/edit" element={<DeckEdit />} />
           <Route path="/study/:deckId" element={<Study />} />
