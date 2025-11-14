@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RotateCw } from "lucide-react";
@@ -6,15 +6,25 @@ import { RotateCw } from "lucide-react";
 interface FlashcardDisplayProps {
   question: string;
   answer: string;
+  isFlipped?: boolean;
   onFlip?: (isShowingAnswer: boolean) => void;
 }
 
-const FlashcardDisplay = ({ question, answer, onFlip }: FlashcardDisplayProps) => {
-  const [isFlipped, setIsFlipped] = useState(false);
+const FlashcardDisplay = ({ question, answer, isFlipped: controlledFlipped, onFlip }: FlashcardDisplayProps) => {
+  const [internalFlipped, setInternalFlipped] = useState(false);
+  const isFlipped = controlledFlipped !== undefined ? controlledFlipped : internalFlipped;
+
+  useEffect(() => {
+    if (controlledFlipped !== undefined) {
+      setInternalFlipped(controlledFlipped);
+    }
+  }, [controlledFlipped]);
 
   const handleFlip = () => {
     const newState = !isFlipped;
-    setIsFlipped(newState);
+    if (controlledFlipped === undefined) {
+      setInternalFlipped(newState);
+    }
     onFlip?.(newState);
   };
 

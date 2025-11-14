@@ -343,6 +343,7 @@ const Study = () => {
             <FlashcardDisplay
               question={currentCard.question}
               answer={currentCard.answer}
+              isFlipped={isFlipped}
               onFlip={setIsFlipped}
             />
 
@@ -389,13 +390,11 @@ const Study = () => {
 
             {/* Sidebar */}
             <div className="space-y-6">
-              {/* AI Tutor */}
-              {isFlipped && (
-                <AITutor
-                  question={currentCard.question}
-                  answer={currentCard.answer}
-                />
-              )}
+              {/* AI Tutor - Always available */}
+              <AITutor
+                question={currentCard.question}
+                answer={currentCard.answer}
+              />
               
               {/* Pomodoro Timer */}
               <PomodoroTimer />
