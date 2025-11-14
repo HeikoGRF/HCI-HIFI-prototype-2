@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Target, BarChart3, FolderOpen } from "lucide-react";
+import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Target, BarChart3, FolderOpen, Play } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -282,22 +282,14 @@ const Dashboard = () => {
                       </Accordion>
                     )}
 
-                    <div className="flex gap-2">
-                      <Button 
-                        size="sm" 
-                        onClick={() => navigate(`/study/${deck.id}`)}
-                        className="flex-1"
-                      >
-                        Study
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => navigate(`/deck/${deck.id}/edit`)}
-                      >
-                        Edit
-                      </Button>
-                    </div>
+                    <Button 
+                      size="sm" 
+                      onClick={() => navigate(`/deck/${deck.id}`)}
+                      className="w-full"
+                    >
+                      <Play className="w-4 h-4 mr-2" />
+                      Open Deck
+                    </Button>
                   </CardContent>
                 </Card>
               ))}
