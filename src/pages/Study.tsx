@@ -17,6 +17,7 @@ interface Flashcard {
   id: string;
   question: string;
   answer: string;
+  subtopic_id?: string | null;
   ease_factor?: number;
   interval?: number;
   repetitions?: number;
@@ -35,6 +36,8 @@ const Study = () => {
   const { toast } = useToast();
   
   const [deck, setDeck] = useState<any>(null);
+  const [subtopics, setSubtopics] = useState<any[]>([]);
+  const [selectedSubtopic, setSelectedSubtopic] = useState<string | null>(null);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [sessionStats, setSessionStats] = useState<SessionStats>({
@@ -51,7 +54,7 @@ const Study = () => {
 
   useEffect(() => {
     loadStudySession();
-  }, [deckId]);
+  }, [deckId, selectedSubtopic]);
 
   const loadStudySession = async () => {
     try {
@@ -71,11 +74,27 @@ const Study = () => {
       if (deckError) throw deckError;
       setDeck(deckData);
 
+      // Load subtopics
+      const { data: subtopicsData } = await supabase
+        .from("subtopics")
+        .select("*")
+        .eq("deck_id", deckId)
+        .order("created_at");
+
+      setSubtopics(subtopicsData || []);
+
       // Load flashcards
-      const { data: cardsData, error: cardsError } = await supabase
+      let query = supabase
         .from("flashcards")
         .select("*")
         .eq("deck_id", deckId);
+
+      // Filter by subtopic if selected
+      if (selectedSubtopic) {
+        query = query.eq("subtopic_id", selectedSubtopic);
+      }
+
+      const { data: cardsData, error: cardsError } = await query;
 
       if (cardsError) throw cardsError;
 
@@ -313,6 +332,36 @@ const Study = () => {
       </header>
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
+        {/* Subtopic Selector */}
+        {subtopics.length > 0 && (
+          <Card className="shadow-card mb-6">
+            <CardHeader>
+              <CardTitle className="text-base">Filter by Subtopic</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  onClick={() => setSelectedSubtopic(null)}
+                  variant={selectedSubtopic === null ? "default" : "outline"}
+                  size="sm"
+                >
+                  All Cards
+                </Button>
+                {subtopics.map((subtopic) => (
+                  <Button
+                    key={subtopic.id}
+                    onClick={() => setSelectedSubtopic(subtopic.id)}
+                    variant={selectedSubtopic === subtopic.id ? "default" : "outline"}
+                    size="sm"
+                  >
+                    {subtopic.name}
+                  </Button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <Tabs value={studyMode} onValueChange={(v) => setStudyMode(v as 'regular' | 'voice')} className="space-y-6">
           <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
             <TabsTrigger value="regular">Regular Study</TabsTrigger>
