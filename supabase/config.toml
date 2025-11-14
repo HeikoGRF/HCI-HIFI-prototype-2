@@ -1,1 +1,13 @@
 project_id = "igrpkbrhnqtnsqadozek"
+
+[functions.generate-flashcards]
+verify_jwt = false
+
+[functions.improve-flashcard]
+verify_jwt = false
+
+[functions.ai-tutor]
+verify_jwt = false
+
+[functions.realtime-voice]
+verify_jwt = false

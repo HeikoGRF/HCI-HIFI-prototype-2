@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Trophy, Zap, Target } from "lucide-react";
+import { ArrowLeft, Trophy, Zap, Target, Mic } from "lucide-react";
 import FlashcardDisplay from "@/components/FlashcardDisplay";
 import PomodoroTimer from "@/components/PomodoroTimer";
+import AITutor from "@/components/AITutor";
+import VoiceStudyMode from "@/components/VoiceStudyMode";
 import { calculateNextReview, calculateXP, Difficulty } from "@/utils/spacedRepetition";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface Flashcard {
   id: string;
@@ -44,6 +47,7 @@ const Study = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
+  const [studyMode, setStudyMode] = useState<'regular' | 'voice'>('regular');
 
   useEffect(() => {
     loadStudySession();
@@ -309,7 +313,17 @@ const Study = () => {
       </header>
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Tabs value={studyMode} onValueChange={(v) => setStudyMode(v as 'regular' | 'voice')} className="space-y-6">
+          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
+            <TabsTrigger value="regular">Regular Study</TabsTrigger>
+            <TabsTrigger value="voice">
+              <Mic className="w-4 h-4 mr-2" />
+              Voice Mode
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="regular" className="space-y-0">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Study Area */}
           <div className="lg:col-span-2 space-y-6">
             {/* Progress */}
@@ -373,10 +387,18 @@ const Study = () => {
             </Card>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Pomodoro Timer */}
-            <PomodoroTimer />
+            {/* Sidebar */}
+            <div className="space-y-6">
+              {/* AI Tutor */}
+              {isFlipped && (
+                <AITutor
+                  question={currentCard.question}
+                  answer={currentCard.answer}
+                />
+              )}
+              
+              {/* Pomodoro Timer */}
+              <PomodoroTimer />
 
             {/* Session Stats */}
             <Card className="shadow-card">
@@ -410,7 +432,16 @@ const Study = () => {
             </Card>
           </div>
         </div>
-      </div>
+      </TabsContent>
+
+      <TabsContent value="voice">
+        <VoiceStudyMode
+          deckTitle={deck?.title || "Flashcard Deck"}
+          flashcards={flashcards}
+        />
+      </TabsContent>
+    </Tabs>
+  </div>
     </div>
   );
 };
