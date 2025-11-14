@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Plus, X } from "lucide-react";
+import AIFlashcardGenerator from "@/components/AIFlashcardGenerator";
 
 interface Flashcard {
   question: string;
@@ -29,6 +30,10 @@ const CreateDeck = () => {
 
   const addFlashcard = () => {
     setFlashcards([...flashcards, { question: "", answer: "" }]);
+  };
+
+  const addGeneratedFlashcards = (generated: Array<{ question: string; answer: string }>) => {
+    setFlashcards([...flashcards.filter(f => f.question || f.answer), ...generated]);
   };
 
   const removeFlashcard = (index: number) => {
@@ -175,6 +180,12 @@ const CreateDeck = () => {
                   />
                 </div>
               </div>
+
+              {/* AI Generator */}
+              <AIFlashcardGenerator 
+                onFlashcardsGenerated={addGeneratedFlashcards}
+                subject={subject}
+              />
 
               {/* Flashcards */}
               <div className="space-y-4">

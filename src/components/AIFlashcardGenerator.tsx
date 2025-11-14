@@ -1,0 +1,222 @@
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { Sparkles, Loader2 } from "lucide-react";
+
+interface GeneratedFlashcard {
+  question: string;
+  answer: string;
+}
+
+interface AIFlashcardGeneratorProps {
+  onFlashcardsGenerated: (flashcards: GeneratedFlashcard[]) => void;
+  subject?: string;
+}
+
+const AIFlashcardGenerator = ({ onFlashcardsGenerated, subject }: AIFlashcardGeneratorProps) => {
+  const { toast } = useToast();
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [content, setContent] = useState("");
+  const [topic, setTopic] = useState("");
+  const [count, setCount] = useState(10);
+
+  const handleGenerate = async (mode: 'content' | 'topic') => {
+    if (mode === 'content' && !content.trim()) {
+      toast({
+        title: "Content required",
+        description: "Please paste some content to generate flashcards from.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (mode === 'topic' && !topic.trim()) {
+      toast({
+        title: "Topic required",
+        description: "Please enter a topic to generate flashcards about.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-flashcards', {
+        body: {
+          content: mode === 'content' ? content : undefined,
+          topic: mode === 'topic' ? topic : undefined,
+          subject: subject,
+          count: count
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      if (!data.flashcards || data.flashcards.length === 0) {
+        throw new Error('No flashcards were generated');
+      }
+
+      toast({
+        title: "Flashcards generated!",
+        description: `Created ${data.flashcards.length} flashcards using AI.`,
+      });
+
+      onFlashcardsGenerated(data.flashcards);
+
+      // Clear inputs
+      setContent("");
+      setTopic("");
+
+    } catch (error: any) {
+      console.error('Error generating flashcards:', error);
+      
+      let errorMessage = "Failed to generate flashcards. Please try again.";
+      
+      if (error.message?.includes('Rate limit')) {
+        errorMessage = "Too many requests. Please wait a moment and try again.";
+      } else if (error.message?.includes('credits')) {
+        errorMessage = "AI credits exhausted. Please add credits to your workspace.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast({
+        title: "Generation failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <Card className="shadow-elevated border-l-4 border-l-primary">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-primary" />
+          AI Flashcard Generator
+        </CardTitle>
+        <CardDescription>
+          Let AI create flashcards from your content or generate them from a topic
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Tabs defaultValue="content" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-4">
+            <TabsTrigger value="content">From Content</TabsTrigger>
+            <TabsTrigger value="topic">From Topic</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="content" className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="content">Paste your content</Label>
+              <Textarea
+                id="content"
+                placeholder="Paste text from your notes, textbook, or any study material..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                rows={8}
+                disabled={isGenerating}
+              />
+              <p className="text-xs text-muted-foreground">
+                AI will analyze the content and create relevant flashcards
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="content-count">Number of flashcards</Label>
+              <Input
+                id="content-count"
+                type="number"
+                min={1}
+                max={30}
+                value={count}
+                onChange={(e) => setCount(parseInt(e.target.value) || 10)}
+                disabled={isGenerating}
+              />
+            </div>
+
+            <Button
+              onClick={() => handleGenerate('content')}
+              disabled={isGenerating || !content.trim()}
+              className="w-full"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Generate from Content
+                </>
+              )}
+            </Button>
+          </TabsContent>
+
+          <TabsContent value="topic" className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="topic">Topic or subject</Label>
+              <Input
+                id="topic"
+                placeholder="e.g., Photosynthesis, French Revolution, Python Functions..."
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                disabled={isGenerating}
+              />
+              <p className="text-xs text-muted-foreground">
+                AI will generate comprehensive flashcards about this topic
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="topic-count">Number of flashcards</Label>
+              <Input
+                id="topic-count"
+                type="number"
+                min={1}
+                max={30}
+                value={count}
+                onChange={(e) => setCount(parseInt(e.target.value) || 10)}
+                disabled={isGenerating}
+              />
+            </div>
+
+            <Button
+              onClick={() => handleGenerate('topic')}
+              disabled={isGenerating || !topic.trim()}
+              className="w-full"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Generate from Topic
+                </>
+              )}
+            </Button>
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default AIFlashcardGenerator;
