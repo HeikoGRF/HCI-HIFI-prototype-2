@@ -215,8 +215,7 @@ const Dashboard = () => {
               {decks.map((deck) => (
                 <Card
                   key={deck.id}
-                  className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer"
-                  onClick={() => navigate(`/study/${deck.id}`)}
+                  className="shadow-card hover:shadow-elevated transition-shadow"
                 >
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -228,12 +227,25 @@ const Dashboard = () => {
                     )}
                   </CardHeader>
                   <CardContent>
-                    <div className="flex items-center justify-between text-sm">
+                    <div className="flex items-center justify-between text-sm mb-3">
                       <span className="text-muted-foreground">
                         {deck.card_count} cards
                       </span>
-                      <Button size="sm" variant="ghost">
-                        Study →
+                    </div>
+                    <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        onClick={() => navigate(`/study/${deck.id}`)}
+                        className="flex-1"
+                      >
+                        Study
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => navigate(`/deck/${deck.id}/edit`)}
+                      >
+                        Edit
                       </Button>
                     </div>
                   </CardContent>

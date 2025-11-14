@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import CreateDeck from "./pages/CreateDeck";
+import DeckEdit from "./pages/DeckEdit";
 import Study from "./pages/Study";
 import NotFound from "./pages/NotFound";
 
@@ -23,6 +24,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/deck/new" element={<CreateDeck />} />
+          <Route path="/deck/:deckId/edit" element={<DeckEdit />} />
           <Route path="/study/:deckId" element={<Study />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
