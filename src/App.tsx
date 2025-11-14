@@ -11,6 +11,9 @@ import CreateDeck from "./pages/CreateDeck";
 import DeckEdit from "./pages/DeckEdit";
 import Study from "./pages/Study";
 import Statistics from "./pages/Statistics";
+import PublicDecks from "./pages/PublicDecks";
+import Friends from "./pages/Friends";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +29,9 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/statistics" element={<Statistics />} />
+          <Route path="/public-decks" element={<PublicDecks />} />
+          <Route path="/friends" element={<Friends />} />
+          <Route path="/profile/:userId" element={<Profile />} />
           <Route path="/deck/new" element={<CreateDeck />} />
           <Route path="/deck/:deckId" element={<DeckDetails />} />
           <Route path="/deck/:deckId/edit" element={<DeckEdit />} />

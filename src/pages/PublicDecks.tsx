@@ -1,0 +1,166 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { Search, Plus, Check, ArrowLeft } from "lucide-react";
+
+export default function PublicDecks() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [user, setUser] = useState<any>(null);
+  const [publicDecks, setPublicDecks] = useState<any[]>([]);
+  const [savedDeckIds, setSavedDeckIds] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
+    loadPublicDecks();
+    loadSavedDecks();
+  }, []);
+
+  const loadPublicDecks = async () => {
+    const { data, error } = await supabase
+      .from("decks")
+      .select("*, profiles!decks_user_id_fkey(username)")
+      .eq("is_public", true)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      toast({ title: "Error loading public decks", variant: "destructive" });
+    } else {
+      setPublicDecks(data || []);
+    }
+    setLoading(false);
+  };
+
+  const loadSavedDecks = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("user_saved_decks")
+      .select("deck_id")
+      .eq("user_id", user.id);
+
+    if (data) {
+      setSavedDeckIds(new Set(data.map((d) => d.deck_id)));
+    }
+  };
+
+  const toggleSaveDeck = async (deckId: string) => {
+    if (!user) {
+      toast({ title: "Please login to save decks", variant: "destructive" });
+      return;
+    }
+
+    const isSaved = savedDeckIds.has(deckId);
+
+    if (isSaved) {
+      const { error } = await supabase
+        .from("user_saved_decks")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("deck_id", deckId);
+
+      if (!error) {
+        setSavedDeckIds((prev) => {
+          const next = new Set(prev);
+          next.delete(deckId);
+          return next;
+        });
+        toast({ title: "Deck removed from your dashboard" });
+      }
+    } else {
+      const { error } = await supabase
+        .from("user_saved_decks")
+        .insert({ user_id: user.id, deck_id: deckId });
+
+      if (!error) {
+        setSavedDeckIds((prev) => new Set(prev).add(deckId));
+        toast({ title: "Deck added to your dashboard" });
+      }
+    }
+  };
+
+  const filteredDecks = publicDecks.filter(
+    (deck) =>
+      deck.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      deck.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      deck.subject?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <div className="min-h-screen bg-background p-6">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex items-center gap-4 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-3xl font-bold">Public Decks</h1>
+        </div>
+
+        <div className="mb-6 relative">
+          <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
+          <Input
+            placeholder="Search decks by title, subject, or description..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+
+        {loading ? (
+          <div className="text-center py-12">Loading...</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredDecks.map((deck) => (
+              <Card key={deck.id} className="p-6 hover:border-primary transition-colors">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-lg mb-1">{deck.title}</h3>
+                    <p className="text-sm text-muted-foreground mb-2">
+                      by {deck.profiles?.username || "Anonymous"}
+                    </p>
+                    {deck.subject && (
+                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                        {deck.subject}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                
+                <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                  {deck.description || "No description"}
+                </p>
+
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => navigate(`/deck/${deck.id}`)}
+                  >
+                    View
+                  </Button>
+                  <Button
+                    variant={savedDeckIds.has(deck.id) ? "secondary" : "default"}
+                    size="sm"
+                    onClick={() => toggleSaveDeck(deck.id)}
+                  >
+                    {savedDeckIds.has(deck.id) ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

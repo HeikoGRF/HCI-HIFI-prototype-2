@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Target, BarChart3, FolderOpen, Play } from "lucide-react";
+import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Target, BarChart3, FolderOpen, Play, Users, Globe } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -34,6 +34,7 @@ const Dashboard = () => {
   const [user, setUser] = useState<any>(null);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [decks, setDecks] = useState<Deck[]>([]);
+  const [savedDecks, setSavedDecks] = useState<Deck[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -71,7 +72,7 @@ const Dashboard = () => {
         setStats(statsData);
       }
 
-      // Load decks with card count and subtopics
+      // Load user's own decks with card count and subtopics
       const { data: decksData } = await supabase
         .from("decks")
         .select(`
@@ -102,6 +103,42 @@ const Dashboard = () => {
           })
         );
         setDecks(decksWithSubtopics);
+      }
+
+      // Load saved public decks
+      const { data: savedData } = await supabase
+        .from("user_saved_decks")
+        .select(`
+          deck_id,
+          decks (
+            id,
+            title,
+            description,
+            flashcards (count)
+          )
+        `)
+        .eq("user_id", userId);
+
+      if (savedData) {
+        const savedDecksWithSubtopics = await Promise.all(
+          savedData.map(async (saved: any) => {
+            const deck = saved.decks;
+            const { data: subtopicsData } = await supabase
+              .from("subtopics")
+              .select("id, name")
+              .eq("deck_id", deck.id)
+              .order("created_at");
+
+            return {
+              id: deck.id,
+              title: deck.title,
+              description: deck.description,
+              card_count: deck.flashcards?.[0]?.count || 0,
+              subtopics: subtopicsData || []
+            };
+          })
+        );
+        setSavedDecks(savedDecksWithSubtopics);
       }
     } catch (error: any) {
       toast({
@@ -212,10 +249,20 @@ const Dashboard = () => {
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-2xl font-bold">My Decks</h2>
-            <Button onClick={() => navigate("/deck/new")} className="gap-2">
-              <Plus className="w-4 h-4" />
-              New Deck
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => navigate("/public-decks")} className="gap-2">
+                <Globe className="w-4 h-4" />
+                Browse Public Decks
+              </Button>
+              <Button variant="outline" onClick={() => navigate("/friends")} className="gap-2">
+                <Users className="w-4 h-4" />
+                Friends
+              </Button>
+              <Button onClick={() => navigate("/deck/new")} className="gap-2">
+                <Plus className="w-4 h-4" />
+                New Deck
+              </Button>
+            </div>
           </div>
 
           {decks.length === 0 ? (
@@ -293,6 +340,45 @@ const Dashboard = () => {
                   </CardContent>
                 </Card>
               ))}
+            </div>
+          )}
+
+          {savedDecks.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-2xl font-bold mb-4">Saved Public Decks</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {savedDecks.map((deck) => (
+                  <Card
+                    key={deck.id}
+                    className="shadow-card hover:shadow-elevated transition-shadow"
+                  >
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <BookOpen className="w-5 h-5 text-secondary" />
+                        {deck.title}
+                      </CardTitle>
+                      {deck.description && (
+                        <CardDescription>{deck.description}</CardDescription>
+                      )}
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center justify-between text-sm mb-3">
+                        <span className="text-muted-foreground">
+                          {deck.card_count} cards
+                        </span>
+                      </div>
+                      <Button
+                        onClick={() => navigate(`/deck/${deck.id}`)}
+                        className="w-full gap-2"
+                        variant="outline"
+                      >
+                        <Play className="w-4 h-4" />
+                        View Deck
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </div>
           )}
         </div>
