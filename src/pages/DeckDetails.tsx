@@ -9,6 +9,7 @@ import { ArrowLeft, BookOpen, Edit, Play, Target, TrendingUp, Calendar, Clock } 
 import { StudyPlanDialog } from "@/components/StudyPlanDialog";
 import { calculateStudyPlanRecommendation } from "@/utils/studyPlanCalculator";
 import DeckRoadmap from "@/components/DeckRoadmap";
+import QuickAddFlashcard from "@/components/QuickAddFlashcard";
 
 interface Subtopic {
   id: string;
@@ -30,6 +31,7 @@ const DeckDetails = () => {
   const [studyPlan, setStudyPlan] = useState<any>(null);
   const [planRecommendation, setPlanRecommendation] = useState<any>(null);
   const [showPlanDialog, setShowPlanDialog] = useState(false);
+  const [canEdit, setCanEdit] = useState(false);
 
   useEffect(() => {
     loadDeckDetails();
@@ -50,7 +52,7 @@ const DeckDetails = () => {
         return;
       }
 
-      // Load deck (own or public)
+      // Load deck (own or public/saved)
       const { data: deckData, error: deckError } = await supabase
         .from("decks")
         .select("*")
@@ -70,6 +72,17 @@ const DeckDetails = () => {
       }
 
       setDeck(deckData);
+
+      // Check if user can edit (owns it or has saved the public deck)
+      const isOwner = deckData.user_id === user.id;
+      const { data: savedDeck } = await supabase
+        .from("user_saved_decks")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("deck_id", deckId)
+        .maybeSingle();
+
+      setCanEdit(isOwner || (deckData.is_public && savedDeck !== null));
 
       // Load subtopics
       const { data: subtopicsData, error: subtopicsError } = await supabase
@@ -209,14 +222,25 @@ const DeckDetails = () => {
             <ArrowLeft className="w-4 h-4" />
             Back to Dashboard
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => navigate(`/deck/${deckId}/edit`)}
-            className="gap-2"
-          >
-            <Edit className="w-4 h-4" />
-            Edit Deck
-          </Button>
+          <div className="flex gap-2">
+            {canEdit && (
+              <>
+                <QuickAddFlashcard
+                  deckId={deckId!}
+                  subtopics={subtopics.map(s => ({ id: s.id, name: s.name }))}
+                  onAdded={loadDeckDetails}
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => navigate(`/deck/${deckId}/edit`)}
+                  className="gap-2"
+                >
+                  <Edit className="w-4 h-4" />
+                  Edit Deck
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
