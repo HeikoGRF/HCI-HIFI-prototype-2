@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, BookOpen, Edit, Play, Target, TrendingUp } from "lucide-react";
+import { ArrowLeft, BookOpen, Edit, Play, Target, TrendingUp, Calendar, Clock } from "lucide-react";
+import { StudyPlanDialog } from "@/components/StudyPlanDialog";
+import { calculateStudyPlanRecommendation } from "@/utils/studyPlanCalculator";
 
 interface Subtopic {
   id: string;
@@ -24,10 +26,20 @@ const DeckDetails = () => {
   const [subtopics, setSubtopics] = useState<Subtopic[]>([]);
   const [unassignedCards, setUnassignedCards] = useState<{ total: number; mastered: number; progress: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [studyPlan, setStudyPlan] = useState<any>(null);
+  const [planRecommendation, setPlanRecommendation] = useState<any>(null);
+  const [showPlanDialog, setShowPlanDialog] = useState(false);
 
   useEffect(() => {
     loadDeckDetails();
+    loadStudyPlan();
   }, [deckId]);
+
+  useEffect(() => {
+    if (studyPlan) {
+      loadPlanRecommendation();
+    }
+  }, [studyPlan]);
 
   const loadDeckDetails = async () => {
     try {
@@ -133,6 +145,44 @@ const DeckDetails = () => {
     }
   };
 
+  const loadStudyPlan = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from("study_plans")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("deck_id", deckId)
+        .maybeSingle();
+
+      if (error) throw error;
+      setStudyPlan(data);
+    } catch (error) {
+      console.error("Error loading study plan:", error);
+    }
+  };
+
+  const loadPlanRecommendation = async () => {
+    if (!studyPlan) return;
+    
+    try {
+      const recommendation = await calculateStudyPlanRecommendation(
+        deckId!,
+        studyPlan.goal_date,
+        studyPlan.target_mastery_percentage
+      );
+      setPlanRecommendation(recommendation);
+    } catch (error) {
+      console.error("Error calculating recommendation:", error);
+    }
+  };
+
+  const handlePlanSaved = () => {
+    loadStudyPlan();
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -209,6 +259,92 @@ const DeckDetails = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Study Plan Section */}
+        {studyPlan && planRecommendation && (
+          <Card className="border-primary/20 shadow-elevated mb-6">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="h-5 w-5" />
+                  Study Plan
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowPlanDialog(true)}
+                >
+                  Edit
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Calendar className="h-4 w-4" />
+                    Goal Date
+                  </div>
+                  <p className="text-lg font-semibold">
+                    {new Date(studyPlan.goal_date).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Clock className="h-4 w-4" />
+                    Hours/Week
+                  </div>
+                  <p className="text-lg font-semibold">
+                    {planRecommendation.hoursPerWeek}h
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <TrendingUp className="h-4 w-4" />
+                    Progress
+                  </div>
+                  <p className="text-lg font-semibold">
+                    {planRecommendation.currentProgress}%
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Target className="h-4 w-4" />
+                    Status
+                  </div>
+                  <p className={`text-lg font-semibold ${
+                    planRecommendation.isOnTrack ? "text-green-500" : "text-yellow-500"
+                  }`}>
+                    {planRecommendation.isOnTrack ? "On Track" : "Needs Effort"}
+                  </p>
+                </div>
+              </div>
+              <div className="pt-2 space-y-2">
+                <Progress value={planRecommendation.currentProgress} className="h-2" />
+                <p className="text-sm text-muted-foreground">
+                  {planRecommendation.cardsRemaining} cards remaining • {planRecommendation.weeksRemaining} weeks left
+                  • Study speed: {planRecommendation.studySpeed} cards/hour
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {!studyPlan && (
+          <Card className="border-dashed shadow-card mb-6">
+            <CardContent className="flex flex-col items-center justify-center py-8">
+              <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Create a Study Plan</h3>
+              <p className="text-sm text-muted-foreground text-center mb-4">
+                Set a goal date and get personalized study recommendations based on your habits
+              </p>
+              <Button onClick={() => setShowPlanDialog(true)}>
+                <Target className="h-4 w-4 mr-2" />
+                Create Study Plan
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Subtopics */}
         <div className="space-y-4">
@@ -322,6 +458,14 @@ const DeckDetails = () => {
           )}
         </div>
       </div>
+
+      <StudyPlanDialog
+        open={showPlanDialog}
+        onOpenChange={setShowPlanDialog}
+        deckId={deckId!}
+        existingPlan={studyPlan}
+        onPlanSaved={handlePlanSaved}
+      />
     </div>
   );
 };
