@@ -216,7 +216,7 @@ const Dashboard = () => {
                 <Card
                   key={deck.id}
                   className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer"
-                  onClick={() => navigate(`/deck/${deck.id}`)}
+                  onClick={() => navigate(`/study/${deck.id}`)}
                 >
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">

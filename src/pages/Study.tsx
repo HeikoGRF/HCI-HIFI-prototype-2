@@ -1,0 +1,418 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft, Trophy, Zap, Target } from "lucide-react";
+import FlashcardDisplay from "@/components/FlashcardDisplay";
+import PomodoroTimer from "@/components/PomodoroTimer";
+import { calculateNextReview, calculateXP, Difficulty } from "@/utils/spacedRepetition";
+
+interface Flashcard {
+  id: string;
+  question: string;
+  answer: string;
+  ease_factor?: number;
+  interval?: number;
+  repetitions?: number;
+}
+
+interface SessionStats {
+  cardsStudied: number;
+  xpEarned: number;
+  correct: number;
+  hard: number;
+}
+
+const Study = () => {
+  const { deckId } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  
+  const [deck, setDeck] = useState<any>(null);
+  const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [sessionStats, setSessionStats] = useState<SessionStats>({
+    cardsStudied: 0,
+    xpEarned: 0,
+    correct: 0,
+    hard: 0
+  });
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [isCompleting, setIsCompleting] = useState(false);
+
+  useEffect(() => {
+    loadStudySession();
+  }, [deckId]);
+
+  const loadStudySession = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        navigate("/auth");
+        return;
+      }
+
+      // Load deck
+      const { data: deckData, error: deckError } = await supabase
+        .from("decks")
+        .select("*")
+        .eq("id", deckId)
+        .single();
+
+      if (deckError) throw deckError;
+      setDeck(deckData);
+
+      // Load flashcards
+      const { data: cardsData, error: cardsError } = await supabase
+        .from("flashcards")
+        .select("*")
+        .eq("deck_id", deckId);
+
+      if (cardsError) throw cardsError;
+
+      if (!cardsData || cardsData.length === 0) {
+        toast({
+          title: "No cards found",
+          description: "Add some flashcards to this deck first.",
+          variant: "destructive",
+        });
+        navigate(`/deck/${deckId}`);
+        return;
+      }
+
+      // Load review data for each card
+      const { data: reviewsData } = await supabase
+        .from("flashcard_reviews")
+        .select("*")
+        .eq("user_id", user.id)
+        .in("flashcard_id", cardsData.map(c => c.id));
+
+      // Merge review data with cards
+      const cardsWithReviews = cardsData.map(card => {
+        const review = reviewsData?.find(r => r.flashcard_id === card.id);
+        return {
+          ...card,
+          ease_factor: review?.ease_factor || 2.5,
+          interval: review?.interval || 1,
+          repetitions: review?.repetitions || 0
+        };
+      });
+
+      // Sort by next review date (cards due first)
+      const sortedCards = cardsWithReviews.sort((a, b) => {
+        const reviewA = reviewsData?.find(r => r.flashcard_id === a.id);
+        const reviewB = reviewsData?.find(r => r.flashcard_id === b.id);
+        
+        const dateA = reviewA?.next_review_date ? new Date(reviewA.next_review_date) : new Date(0);
+        const dateB = reviewB?.next_review_date ? new Date(reviewB.next_review_date) : new Date(0);
+        
+        return dateA.getTime() - dateB.getTime();
+      });
+
+      setFlashcards(sortedCards);
+
+      // Create study session
+      const { data: session, error: sessionError } = await supabase
+        .from("study_sessions")
+        .insert({
+          user_id: user.id,
+          deck_id: deckId
+        })
+        .select()
+        .single();
+
+      if (sessionError) throw sessionError;
+      setSessionId(session.id);
+
+    } catch (error: any) {
+      toast({
+        title: "Error loading study session",
+        description: error.message,
+        variant: "destructive",
+      });
+      navigate("/dashboard");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResponse = async (difficulty: Difficulty) => {
+    if (!isFlipped) {
+      toast({
+        title: "Flip the card first",
+        description: "Check the answer before rating your performance.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsCompleting(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const currentCard = flashcards[currentIndex];
+      const isCorrect = difficulty !== 'hard';
+
+      // Calculate next review using SM-2 algorithm
+      const reviewResult = calculateNextReview(
+        difficulty,
+        currentCard.ease_factor,
+        currentCard.interval,
+        currentCard.repetitions
+      );
+
+      // Update or create flashcard review
+      const { error: reviewError } = await supabase
+        .from("flashcard_reviews")
+        .upsert({
+          user_id: user.id,
+          flashcard_id: currentCard.id,
+          ease_factor: reviewResult.easeFactor,
+          interval: reviewResult.interval,
+          repetitions: reviewResult.repetitions,
+          next_review_date: reviewResult.nextReviewDate.toISOString()
+        }, {
+          onConflict: 'user_id,flashcard_id'
+        });
+
+      if (reviewError) throw reviewError;
+
+      // Calculate XP
+      const xp = calculateXP(difficulty, isCorrect);
+
+      // Update session stats
+      const newStats = {
+        cardsStudied: sessionStats.cardsStudied + 1,
+        xpEarned: sessionStats.xpEarned + xp,
+        correct: isCorrect ? sessionStats.correct + 1 : sessionStats.correct,
+        hard: difficulty === 'hard' ? sessionStats.hard + 1 : sessionStats.hard
+      };
+      setSessionStats(newStats);
+
+      // Move to next card or complete session
+      if (currentIndex < flashcards.length - 1) {
+        setCurrentIndex(currentIndex + 1);
+        setIsFlipped(false);
+      } else {
+        await completeSession(newStats);
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error recording response",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsCompleting(false);
+    }
+  };
+
+  const completeSession = async (finalStats: SessionStats) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Update study session
+      if (sessionId) {
+        await supabase
+          .from("study_sessions")
+          .update({
+            cards_studied: finalStats.cardsStudied,
+            xp_earned: finalStats.xpEarned,
+            completed_at: new Date().toISOString()
+          })
+          .eq("id", sessionId);
+      }
+
+      // Update user stats
+      const { data: currentStats } = await supabase
+        .from("user_stats")
+        .select("*")
+        .eq("user_id", user.id)
+        .single();
+
+      if (currentStats) {
+        const today = new Date().toISOString().split('T')[0];
+        const lastStudyDate = currentStats.last_study_date;
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+        let newStreak = currentStats.current_streak;
+        if (lastStudyDate === yesterdayStr) {
+          newStreak += 1;
+        } else if (lastStudyDate !== today) {
+          newStreak = 1;
+        }
+
+        const newTotalXP = currentStats.total_xp + finalStats.xpEarned;
+        const newLevel = Math.floor(newTotalXP / 100) + 1;
+
+        await supabase
+          .from("user_stats")
+          .update({
+            total_xp: newTotalXP,
+            level: newLevel,
+            current_streak: newStreak,
+            longest_streak: Math.max(newStreak, currentStats.longest_streak),
+            last_study_date: today
+          })
+          .eq("user_id", user.id);
+      }
+
+      toast({
+        title: "Session complete!",
+        description: `Great job! You earned ${finalStats.xpEarned} XP`,
+      });
+
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Error completing session",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  const currentCard = flashcards[currentIndex];
+  const progress = ((currentIndex) / flashcards.length) * 100;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card shadow-card">
+        <div className="container mx-auto px-4 py-4">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/dashboard")}
+            className="gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Exit Study
+          </Button>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-4 py-8 max-w-6xl">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Study Area */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Progress */}
+            <Card className="shadow-card">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-xl">{deck?.title}</CardTitle>
+                  <span className="text-sm text-muted-foreground">
+                    {currentIndex + 1} / {flashcards.length}
+                  </span>
+                </div>
+                <Progress value={progress} className="h-2" />
+              </CardHeader>
+            </Card>
+
+            {/* Flashcard */}
+            <FlashcardDisplay
+              question={currentCard.question}
+              answer={currentCard.answer}
+              onFlip={setIsFlipped}
+            />
+
+            {/* Response Buttons */}
+            <Card className="shadow-card">
+              <CardContent className="pt-6">
+                <p className="text-sm text-muted-foreground text-center mb-4">
+                  How well did you know this?
+                </p>
+                <div className="grid grid-cols-3 gap-4">
+                  <Button
+                    onClick={() => handleResponse('hard')}
+                    disabled={isCompleting || !isFlipped}
+                    variant="outline"
+                    className="h-20 flex flex-col gap-2 border-destructive/50 hover:bg-destructive/10"
+                  >
+                    <span className="text-2xl">😰</span>
+                    <span className="font-semibold">Hard</span>
+                    <span className="text-xs text-muted-foreground">Review soon</span>
+                  </Button>
+                  <Button
+                    onClick={() => handleResponse('good')}
+                    disabled={isCompleting || !isFlipped}
+                    className="h-20 flex flex-col gap-2"
+                  >
+                    <span className="text-2xl">😊</span>
+                    <span className="font-semibold">Good</span>
+                    <span className="text-xs opacity-90">+10 XP</span>
+                  </Button>
+                  <Button
+                    onClick={() => handleResponse('easy')}
+                    disabled={isCompleting || !isFlipped}
+                    variant="outline"
+                    className="h-20 flex flex-col gap-2 border-accent/50 hover:bg-accent/10"
+                  >
+                    <span className="text-2xl">🎉</span>
+                    <span className="font-semibold">Easy</span>
+                    <span className="text-xs text-muted-foreground">+15 XP</span>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Pomodoro Timer */}
+            <PomodoroTimer />
+
+            {/* Session Stats */}
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Target className="w-5 h-5 text-primary" />
+                  Session Stats
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Cards Studied</span>
+                  <span className="font-semibold">{sessionStats.cardsStudied}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground flex items-center gap-1">
+                    <Trophy className="w-4 h-4 text-secondary" />
+                    XP Earned
+                  </span>
+                  <span className="font-semibold text-secondary">{sessionStats.xpEarned}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Correct</span>
+                  <span className="font-semibold text-accent">{sessionStats.correct}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Need Review</span>
+                  <span className="font-semibold text-destructive">{sessionStats.hard}</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Study;
