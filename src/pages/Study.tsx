@@ -102,7 +102,7 @@ const Study = () => {
   }, [deckId, subtopicId]);
 
   const filterFlashcards = (cards: Flashcard[], threshold: number) => {
-    const filtered = cards.filter((card: any) => card.upvotes >= threshold);
+    const filtered = cards.filter((card: any) => ((card.upvotes || 0) - (card.downvotes || 0)) >= threshold);
     setFlashcards(filtered);
     setCurrentIndex(0);
     setIsFlipped(false);
@@ -422,7 +422,7 @@ const Study = () => {
               <CardTitle>No Flashcards Available</CardTitle>
               <CardDescription>
                 {minUpvotes > 0 
-                  ? `No flashcards found with ${minUpvotes}+ upvotes. Try lowering the filter threshold.`
+                  ? `No flashcards found with net score >= ${minUpvotes}. Try lowering the filter threshold.`
                   : "This subtopic doesn't have any flashcards yet."}
               </CardDescription>
             </CardHeader>
@@ -493,9 +493,9 @@ const Study = () => {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="0">All Cards</SelectItem>
-                          <SelectItem value="1">1+ Upvotes</SelectItem>
-                          <SelectItem value="5">5+ Upvotes</SelectItem>
-                          <SelectItem value="10">10+ Upvotes</SelectItem>
+                          <SelectItem value="1">Net &gt;= 1</SelectItem>
+                          <SelectItem value="5">Net &gt;= 5</SelectItem>
+                          <SelectItem value="10">Net &gt;= 10</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
