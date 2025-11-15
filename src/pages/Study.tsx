@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Trophy, Zap, Target, Mic, Filter } from "lucide-react";
 import FlashcardDisplay from "@/components/FlashcardDisplay";
-import PomodoroTimer from "@/components/PomodoroTimer";
+import CompactPomodoroTimer from "@/components/CompactPomodoroTimer";
 import AITutor from "@/components/AITutor";
 import VoiceStudyMode from "@/components/VoiceStudyMode";
 import FlashcardVoting from "@/components/FlashcardVoting";
@@ -57,6 +57,10 @@ const Study = () => {
   const [studyMode, setStudyMode] = useState<'regular' | 'voice'>('regular');
   const [minUpvotes, setMinUpvotes] = useState<number>(0);
   const [allFlashcards, setAllFlashcards] = useState<Flashcard[]>([]);
+  const [pomodoroWorkMinutes, setPomodoroWorkMinutes] = useState<number>(() => {
+    const saved = localStorage.getItem(`pomodoro_work_${deckId}`);
+    return saved ? parseInt(saved) : 25;
+  });
 
   useEffect(() => {
     loadStudySession();
@@ -191,6 +195,22 @@ const Study = () => {
     }
   };
 
+  const updateSessionProgress = async (stats: SessionStats) => {
+    if (!sessionId) return;
+    
+    try {
+      await supabase
+        .from("study_sessions")
+        .update({
+          cards_studied: stats.cardsStudied,
+          xp_earned: stats.xpEarned,
+        })
+        .eq("id", sessionId);
+    } catch (error) {
+      console.error("Error updating session progress:", error);
+    }
+  };
+
   const handleResponse = async (difficulty: Difficulty) => {
     if (!isFlipped) {
       toast({
@@ -245,6 +265,9 @@ const Study = () => {
         hard: difficulty === 'hard' ? sessionStats.hard + 1 : sessionStats.hard
       };
       setSessionStats(newStats);
+
+      // Save progress immediately after each card
+      await updateSessionProgress(newStats);
 
       // Move to next card or complete session
       if (currentIndex < flashcards.length - 1) {
@@ -403,6 +426,9 @@ const Study = () => {
         </div>
       </header>
 
+      {/* Compact Pomodoro Timer - Fixed position */}
+      <CompactPomodoroTimer workMinutes={pomodoroWorkMinutes} autoStart={true} />
+      
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         <Tabs value={studyMode} onValueChange={(v) => setStudyMode(v as 'regular' | 'voice')} className="space-y-6">
           <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
@@ -524,40 +550,6 @@ const Study = () => {
                 question={currentCard.question}
                 answer={currentCard.answer}
               />
-              
-              {/* Pomodoro Timer */}
-              <PomodoroTimer />
-
-            {/* Session Stats */}
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Target className="w-5 h-5 text-primary" />
-                  Session Stats
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Cards Studied</span>
-                  <span className="font-semibold">{sessionStats.cardsStudied}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground flex items-center gap-1">
-                    <Trophy className="w-4 h-4 text-secondary" />
-                    XP Earned
-                  </span>
-                  <span className="font-semibold text-secondary">{sessionStats.xpEarned}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Correct</span>
-                  <span className="font-semibold text-accent">{sessionStats.correct}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Need Review</span>
-                  <span className="font-semibold text-destructive">{sessionStats.hard}</span>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </TabsContent>
