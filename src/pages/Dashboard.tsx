@@ -5,13 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Users, Globe, TrendingUp, Award } from "lucide-react";
+import { Flame, Trophy, BookOpen, Plus, LogOut, Zap, Users, Globe, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { AchievementBadge } from "@/components/AchievementBadge";
-import { XPNotification } from "@/components/XPNotification";
-import { LevelUpCelebration } from "@/components/LevelUpCelebration";
-import { StreakCelebration } from "@/components/StreakCelebration";
-import { useAchievements } from "@/hooks/useAchievements";
 
 interface UserStats {
   current_streak: number;
@@ -36,21 +31,6 @@ const Dashboard = () => {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [savedDecks, setSavedDecks] = useState<Deck[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
-  // Gamification state
-  const [showXPNotification, setShowXPNotification] = useState(false);
-  const [xpGained, setXpGained] = useState(0);
-  const [showLevelUp, setShowLevelUp] = useState(false);
-  const [newLevel, setNewLevel] = useState(0);
-  const [showStreakCelebration, setShowStreakCelebration] = useState(false);
-  const [streakMilestone, setStreakMilestone] = useState(0);
-  const [prevStats, setPrevStats] = useState<UserStats | null>(null);
-
-  // Calculate total cards across all decks
-  const totalCards = decks.reduce((sum, deck) => sum + deck.card_count, 0);
-  
-  // Get achievements
-  const achievements = useAchievements(stats, decks.length, totalCards);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -74,58 +54,6 @@ const Dashboard = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
-  // Real-time stats listener for gamification
-  useEffect(() => {
-    if (!user) return;
-
-    const channel = supabase
-      .channel('user-stats-updates')
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'user_stats',
-          filter: `user_id=eq.${user.id}`
-        },
-        (payload) => {
-          const newStats = payload.new as UserStats;
-          
-          if (prevStats) {
-            // Check for XP gain
-            if (newStats.total_xp > prevStats.total_xp) {
-              setXpGained(newStats.total_xp - prevStats.total_xp);
-              setShowXPNotification(true);
-            }
-            
-            // Check for level up
-            if (newStats.level > prevStats.level) {
-              setNewLevel(newStats.level);
-              setShowLevelUp(true);
-            }
-            
-            // Check for streak milestones
-            const streakMilestones = [7, 30, 100];
-            const milestone = streakMilestones.find(
-              m => newStats.current_streak >= m && prevStats.current_streak < m
-            );
-            if (milestone) {
-              setStreakMilestone(milestone);
-              setShowStreakCelebration(true);
-            }
-          }
-          
-          setStats(newStats);
-          setPrevStats(newStats);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user, prevStats]);
-
   const loadUserData = async (userId: string) => {
     try {
       const { data: statsData } = await supabase
@@ -136,7 +64,6 @@ const Dashboard = () => {
 
       if (statsData) {
         setStats(statsData);
-        setPrevStats(statsData);
       }
 
       const { data: decksData } = await supabase
@@ -237,24 +164,6 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Gamification Notifications */}
-      <XPNotification 
-        xp={xpGained} 
-        show={showXPNotification} 
-        onComplete={() => setShowXPNotification(false)} 
-      />
-      <LevelUpCelebration 
-        level={newLevel} 
-        show={showLevelUp} 
-        onComplete={() => setShowLevelUp(false)} 
-      />
-      <StreakCelebration 
-        streak={stats?.current_streak || 0}
-        milestone={streakMilestone} 
-        show={showStreakCelebration} 
-        onComplete={() => setShowStreakCelebration(false)} 
-      />
-
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 shadow-card">
         <div className="container mx-auto px-3 sm:px-4 lg:px-8">
@@ -328,43 +237,6 @@ const Dashboard = () => {
                 <p className="text-xl font-bold text-foreground">{stats?.total_xp || 0}</p>
               </div>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Achievements Section */}
-        <Card className="shadow-card mb-6 sm:mb-8">
-          <CardHeader className="px-4 sm:px-6 py-4 sm:py-6">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg sm:text-xl flex items-center gap-2">
-                <Award className="w-5 h-5 text-primary" />
-                Achievements
-              </CardTitle>
-              <Badge variant="secondary" className="text-xs">
-                {achievements.filter(a => a.unlocked).length}/{achievements.length}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="px-3 sm:px-6">
-            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
-              {achievements.slice(0, 10).map((achievement) => (
-                <AchievementBadge
-                  key={achievement.id}
-                  achievement={achievement}
-                  size="sm"
-                />
-              ))}
-            </div>
-            {achievements.length > 10 && (
-              <div className="text-center mt-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate("/statistics")}
-                >
-                  View All Achievements
-                </Button>
-              </div>
-            )}
           </CardContent>
         </Card>
 
