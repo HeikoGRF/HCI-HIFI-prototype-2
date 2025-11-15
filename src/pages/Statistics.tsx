@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, TrendingUp, TrendingDown, Flame, Trophy, Award, Target } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Flame, Trophy, Award, Target, Users } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
 import { format, subDays, startOfDay } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface StudyData {
   date: string;
@@ -21,6 +22,16 @@ interface CardPerformance {
   reviews: number;
 }
 
+interface FriendStats {
+  userId: string;
+  username: string;
+  avatar_url?: string;
+  totalXp: number;
+  level: number;
+  currentStreak: number;
+  isCurrentUser: boolean;
+}
+
 const Statistics = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -28,6 +39,7 @@ const Statistics = () => {
   const [bestCards, setBestCards] = useState<CardPerformance[]>([]);
   const [worstCards, setWorstCards] = useState<CardPerformance[]>([]);
   const [streakData, setStreakData] = useState({ current: 0, longest: 0 });
+  const [leaderboard, setLeaderboard] = useState<FriendStats[]>([]);
 
   useEffect(() => {
     const checkUser = async () => {
@@ -37,6 +49,7 @@ const Statistics = () => {
         return;
       }
       loadStatistics(session.user.id);
+      loadFriendsLeaderboard(session.user.id);
     };
 
     checkUser();
@@ -120,6 +133,57 @@ const Statistics = () => {
       console.error("Error loading statistics:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadFriendsLeaderboard = async (userId: string) => {
+    try {
+      // Get accepted friendships
+      const { data: friendships } = await supabase
+        .from("friendships")
+        .select("requester_id, addressee_id")
+        .eq("status", "accepted")
+        .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
+
+      // Get friend IDs
+      const friendIds = friendships?.map(f => 
+        f.requester_id === userId ? f.addressee_id : f.requester_id
+      ) || [];
+
+      // Include current user in the list
+      const allUserIds = [userId, ...friendIds];
+
+      // Fetch stats for all users
+      const { data: stats } = await supabase
+        .from("user_stats")
+        .select("user_id, total_xp, level, current_streak")
+        .in("user_id", allUserIds);
+
+      // Fetch profiles for all users
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, username, avatar_url")
+        .in("id", allUserIds);
+
+      // Combine data
+      const leaderboardData: FriendStats[] = (stats || []).map(stat => {
+        const profile = profiles?.find(p => p.id === stat.user_id);
+        return {
+          userId: stat.user_id,
+          username: profile?.username || "Unknown User",
+          avatar_url: profile?.avatar_url,
+          totalXp: stat.total_xp || 0,
+          level: stat.level || 1,
+          currentStreak: stat.current_streak || 0,
+          isCurrentUser: stat.user_id === userId,
+        };
+      });
+
+      // Sort by XP descending
+      leaderboardData.sort((a, b) => b.totalXp - a.totalXp);
+      setLeaderboard(leaderboardData);
+    } catch (error) {
+      console.error("Error loading friends leaderboard:", error);
     }
   };
 
@@ -279,6 +343,88 @@ const Statistics = () => {
             </CardContent>
           </Card>
         </div>
+
+        {/* Friends Leaderboard */}
+        {leaderboard.length > 1 && (
+          <Card className="shadow-card">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <CardTitle className="text-base sm:text-lg">Friends Leaderboard</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">Compare your progress with friends</CardDescription>
+                </div>
+                <Badge variant="secondary" className="text-xs">{leaderboard.length} users</Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {leaderboard.map((friend, index) => (
+                  <div
+                    key={friend.userId}
+                    className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
+                      friend.isCurrentUser
+                        ? "bg-primary/10 border-2 border-primary/30"
+                        : "bg-card hover:bg-muted/50 border border-border"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      {/* Rank Badge */}
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                        index === 0 ? "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400" :
+                        index === 1 ? "bg-gray-400/20 text-gray-600 dark:text-gray-400" :
+                        index === 2 ? "bg-orange-500/20 text-orange-600 dark:text-orange-400" :
+                        "bg-muted text-muted-foreground"
+                      }`}>
+                        <span className="text-sm font-bold">
+                          {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : index + 1}
+                        </span>
+                      </div>
+
+                      {/* Avatar */}
+                      <Avatar className="h-8 w-8 sm:h-10 sm:w-10 border-2 border-background">
+                        <AvatarImage src={friend.avatar_url} />
+                        <AvatarFallback className="bg-primary/10 text-primary">
+                          {friend.username.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+
+                      {/* User Info */}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold truncate">
+                          {friend.username}
+                          {friend.isCurrentUser && (
+                            <span className="ml-2 text-xs text-primary">(You)</span>
+                          )}
+                        </p>
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <Trophy className="h-3 w-3" />
+                            Level {friend.level}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Flame className="h-3 w-3" />
+                            {friend.currentStreak} day streak
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* XP */}
+                      <div className="text-right shrink-0">
+                        <div className="text-base sm:text-lg font-bold text-primary">
+                          {friend.totalXp.toLocaleString()}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground">XP</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Performance Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
