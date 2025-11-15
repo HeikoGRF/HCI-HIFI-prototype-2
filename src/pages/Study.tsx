@@ -533,52 +533,67 @@ const Study = () => {
 
             {/* Alternative Solutions */}
             {isFlipped && (
-              <Card className="shadow-card">
+              <Card className="shadow-card mb-32">
                 <CardContent className="pt-6">
                   <AlternativeSolutions flashcardId={currentCard.id} />
                 </CardContent>
               </Card>
             )}
 
-            {/* Response Buttons */}
-            <Card className="shadow-card">
-              <CardContent className="pt-6">
-                <p className="text-sm text-muted-foreground text-center mb-4">
-                  How well did you know this?
-                </p>
-                <div className="grid grid-cols-3 gap-4">
-                  <Button
-                    onClick={() => handleResponse('hard')}
-                    disabled={isCompleting || !isFlipped}
-                    variant="outline"
-                    className="h-20 flex flex-col gap-2 border-destructive/50 hover:bg-destructive/10"
-                  >
-                    <span className="text-2xl">😰</span>
-                    <span className="font-semibold">Hard</span>
-                    <span className="text-xs text-muted-foreground">Review soon</span>
-                  </Button>
-                  <Button
-                    onClick={() => handleResponse('good')}
-                    disabled={isCompleting || !isFlipped}
-                    className="h-20 flex flex-col gap-2"
-                  >
-                    <span className="text-2xl">😊</span>
-                    <span className="font-semibold">Good</span>
-                    <span className="text-xs opacity-90">+10 XP</span>
-                  </Button>
-                  <Button
-                    onClick={() => handleResponse('easy')}
-                    disabled={isCompleting || !isFlipped}
-                    variant="outline"
-                    className="h-20 flex flex-col gap-2 border-accent/50 hover:bg-accent/10"
-                  >
-                    <span className="text-2xl">🎉</span>
-                    <span className="font-semibold">Easy</span>
-                    <span className="text-xs text-muted-foreground">+15 XP</span>
-                  </Button>
+            {/* Response Buttons - Sticky at bottom when flipped */}
+            {isFlipped && (
+              <div className="fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-t shadow-elevated">
+                <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4 max-w-6xl">
+                  <div className="lg:max-w-[66.666%]">
+                    <p className="text-xs sm:text-sm text-muted-foreground text-center mb-2 sm:mb-3">
+                      How well did you know this?
+                    </p>
+                    <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                      <Button
+                        onClick={() => handleResponse('hard')}
+                        disabled={isCompleting}
+                        variant="outline"
+                        className="h-16 sm:h-20 flex flex-col gap-1 sm:gap-2 border-destructive/50 hover:bg-destructive/10"
+                      >
+                        <span className="text-xl sm:text-2xl">😰</span>
+                        <span className="text-xs sm:text-sm font-semibold">Hard</span>
+                        <span className="text-[10px] sm:text-xs text-muted-foreground hidden sm:inline">Review soon</span>
+                      </Button>
+                      <Button
+                        onClick={() => handleResponse('good')}
+                        disabled={isCompleting}
+                        className="h-16 sm:h-20 flex flex-col gap-1 sm:gap-2"
+                      >
+                        <span className="text-xl sm:text-2xl">😊</span>
+                        <span className="text-xs sm:text-sm font-semibold">Good</span>
+                        <span className="text-[10px] sm:text-xs opacity-90">+10 XP</span>
+                      </Button>
+                      <Button
+                        onClick={() => handleResponse('easy')}
+                        disabled={isCompleting}
+                        variant="outline"
+                        className="h-16 sm:h-20 flex flex-col gap-1 sm:gap-2 border-accent/50 hover:bg-accent/10"
+                      >
+                        <span className="text-xl sm:text-2xl">🎉</span>
+                        <span className="text-xs sm:text-sm font-semibold">Easy</span>
+                        <span className="text-[10px] sm:text-xs text-muted-foreground">+15 XP</span>
+                      </Button>
+                    </div>
+                  </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            )}
+
+            {/* Placeholder for not flipped state */}
+            {!isFlipped && (
+              <Card className="shadow-card">
+                <CardContent className="pt-6">
+                  <p className="text-sm text-muted-foreground text-center mb-4">
+                    Flip the card to see the answer
+                  </p>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
             {/* Sidebar */}
