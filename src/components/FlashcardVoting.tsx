@@ -39,40 +39,16 @@ export default function FlashcardVoting({ flashcardId, upvotes, downvotes }: Fla
           
           if (payload.eventType === 'INSERT') {
             const newVote = payload.new as { flashcard_id: string; user_id: string; vote_type: string };
-            if (newVote.vote_type === 'upvote') {
-              setCurrentUpvotes((prev) => prev + 1);
-            } else {
-              setCurrentDownvotes((prev) => prev + 1);
-            }
             if (currentUser && newVote.user_id === currentUser.id) {
               setUserVote(newVote.vote_type as "upvote" | "downvote");
             }
           } else if (payload.eventType === 'DELETE') {
             const deletedVote = payload.old as { flashcard_id: string; user_id: string; vote_type: string };
-            if (deletedVote.vote_type === 'upvote') {
-              setCurrentUpvotes((prev) => Math.max(prev - 1, 0));
-            } else {
-              setCurrentDownvotes((prev) => Math.max(prev - 1, 0));
-            }
             if (currentUser && deletedVote.user_id === currentUser.id) {
               setUserVote(null);
             }
           } else if (payload.eventType === 'UPDATE') {
             const updatedVote = payload.new as { flashcard_id: string; user_id: string; vote_type: string };
-            const oldVote = payload.old as { flashcard_id: string; user_id: string; vote_type: string };
-            
-            if (oldVote.vote_type === 'upvote') {
-              setCurrentUpvotes((prev) => Math.max(prev - 1, 0));
-            } else {
-              setCurrentDownvotes((prev) => Math.max(prev - 1, 0));
-            }
-            
-            if (updatedVote.vote_type === 'upvote') {
-              setCurrentUpvotes((prev) => prev + 1);
-            } else {
-              setCurrentDownvotes((prev) => prev + 1);
-            }
-            
             if (currentUser && updatedVote.user_id === currentUser.id) {
               setUserVote(updatedVote.vote_type as "upvote" | "downvote");
             }
@@ -126,6 +102,7 @@ export default function FlashcardVoting({ flashcardId, upvotes, downvotes }: Fla
 
         // If clicking same vote, just remove it (trigger will update counts)
         if (userVote === voteType) {
+          setUserVote(null);
           return;
         }
       }
@@ -134,6 +111,9 @@ export default function FlashcardVoting({ flashcardId, upvotes, downvotes }: Fla
       await supabase
         .from("flashcard_votes")
         .insert({ user_id: user.id, flashcard_id: flashcardId, vote_type: voteType });
+
+      // Optimistically update local state for immediate UI feedback
+      setUserVote(voteType);
 
     } catch (error: any) {
       toast({
