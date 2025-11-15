@@ -518,34 +518,12 @@ const Study = () => {
               onFlip={setIsFlipped}
             />
 
-            {/* Voting */}
-            {isFlipped && (
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <FlashcardVoting
-                    flashcardId={currentCard.id}
-                    upvotes={currentCard.upvotes || 0}
-                    downvotes={currentCard.downvotes || 0}
-                  />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Alternative Solutions */}
-            {isFlipped && (
-              <Card className="shadow-card mb-32">
-                <CardContent className="pt-6">
-                  <AlternativeSolutions flashcardId={currentCard.id} />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Response Buttons - Sticky at bottom when flipped */}
-            {isFlipped && (
-              <div className="fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-t shadow-elevated">
-                <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4 max-w-6xl">
-                  <div className="lg:max-w-[66.666%]">
-                    <p className="text-xs sm:text-sm text-muted-foreground text-center mb-2 sm:mb-3">
+            {/* Response Buttons - Directly under flashcard */}
+            <Card className="shadow-card">
+              <CardContent className="pt-4 sm:pt-6 px-3 sm:px-6 pb-4 sm:pb-6">
+                {isFlipped ? (
+                  <>
+                    <p className="text-xs sm:text-sm text-muted-foreground text-center mb-3 sm:mb-4">
                       How well did you know this?
                     </p>
                     <div className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -579,18 +557,33 @@ const Study = () => {
                         <span className="text-[10px] sm:text-xs text-muted-foreground">+15 XP</span>
                       </Button>
                     </div>
-                  </div>
-                </div>
-              </div>
-            )}
+                  </>
+                ) : (
+                  <p className="text-xs sm:text-sm text-muted-foreground text-center py-2">
+                    Flip the card to see the answer and rate your knowledge
+                  </p>
+                )}
+              </CardContent>
+            </Card>
 
-            {/* Placeholder for not flipped state */}
-            {!isFlipped && (
+            {/* Voting */}
+            {isFlipped && (
               <Card className="shadow-card">
                 <CardContent className="pt-6">
-                  <p className="text-sm text-muted-foreground text-center mb-4">
-                    Flip the card to see the answer
-                  </p>
+                  <FlashcardVoting
+                    flashcardId={currentCard.id}
+                    upvotes={currentCard.upvotes || 0}
+                    downvotes={currentCard.downvotes || 0}
+                  />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Alternative Solutions */}
+            {isFlipped && (
+              <Card className="shadow-card">
+                <CardContent className="pt-6">
+                  <AlternativeSolutions flashcardId={currentCard.id} />
                 </CardContent>
               </Card>
             )}
