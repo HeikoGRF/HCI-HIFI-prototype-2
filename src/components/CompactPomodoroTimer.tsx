@@ -81,9 +81,9 @@ const CompactPomodoroTimer = ({
   };
 
   const resetTimer = () => {
-    setIsRunning(false);
     setIsBreak(false);
     setTimeLeft(workMinutes * 60);
+    setIsRunning(true);
   };
 
   const formatTime = (seconds: number) => {
