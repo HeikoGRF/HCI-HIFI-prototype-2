@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Play, Pause, RotateCcw, Clock, Settings } from "lucide-react";
+import { RotateCcw, Clock, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -104,31 +104,15 @@ const CompactPomodoroTimer = ({
               </div>
             </div>
             
-            <div className="flex items-center gap-1">
-              <Button
-                onClick={toggleTimer}
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                title={isRunning ? "Pause" : "Play"}
-              >
-                {isRunning ? (
-                  <Pause className="w-3.5 h-3.5" />
-                ) : (
-                  <Play className="w-3.5 h-3.5" />
-                )}
-              </Button>
-              
-              <Button
-                onClick={resetTimer}
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                title="Reset Timer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </Button>
-            </div>
+            <Button
+              onClick={resetTimer}
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              title="Reset Timer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </Button>
             
             {sessionsCompleted > 0 && (
               <div className="text-xs text-muted-foreground px-2 py-1 rounded bg-secondary/20">
