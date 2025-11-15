@@ -200,37 +200,39 @@ const Statistics = () => {
               <CardDescription className="text-xs sm:text-sm">Daily XP earned from study sessions</CardDescription>
             </CardHeader>
             <CardContent className="pb-4">
-              <ChartContainer
-                config={{
-                  xp: {
-                    label: "XP Earned",
-                    color: "hsl(var(--primary))",
-                  },
-                }}
-                className="h-[200px] sm:h-[250px] lg:h-[280px]"
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={studyData}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" />
-                    <XAxis 
-                      dataKey="date" 
-                      className="text-[10px] sm:text-xs" 
-                      tick={{ fontSize: 10 }}
-                      interval="preserveStartEnd"
-                    />
-                    <YAxis className="text-[10px] sm:text-xs" tick={{ fontSize: 10 }} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Line
-                      type="monotone"
-                      dataKey="xp"
-                      stroke="hsl(var(--primary))"
-                      strokeWidth={2}
-                      dot={{ fill: "hsl(var(--primary))", r: 3 }}
-                      activeDot={{ r: 5 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </ChartContainer>
+              <div className="h-[200px] sm:h-[250px] lg:h-[280px] w-full">
+                <ChartContainer
+                  config={{
+                    xp: {
+                      label: "XP Earned",
+                      color: "hsl(var(--primary))",
+                    },
+                  }}
+                  className="h-full w-full"
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={studyData}>
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" />
+                      <XAxis 
+                        dataKey="date" 
+                        className="text-[10px] sm:text-xs" 
+                        tick={{ fontSize: 10 }}
+                        interval="preserveStartEnd"
+                      />
+                      <YAxis className="text-[10px] sm:text-xs" tick={{ fontSize: 10 }} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Line
+                        type="monotone"
+                        dataKey="xp"
+                        stroke="hsl(var(--primary))"
+                        strokeWidth={2}
+                        dot={{ fill: "hsl(var(--primary))", r: 3 }}
+                        activeDot={{ r: 5 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              </div>
             </CardContent>
           </Card>
 
@@ -243,35 +245,37 @@ const Statistics = () => {
               <CardDescription className="text-xs sm:text-sm">Flashcards reviewed daily</CardDescription>
             </CardHeader>
             <CardContent className="pb-4">
-              <ChartContainer
-                config={{
-                  cards: {
-                    label: "Cards Studied",
-                    color: "hsl(var(--secondary))",
-                  },
-                }}
-                className="h-[200px] sm:h-[250px] lg:h-[280px]"
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={studyData}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" />
-                    <XAxis 
-                      dataKey="date" 
-                      className="text-[10px] sm:text-xs" 
-                      tick={{ fontSize: 10 }}
-                      interval="preserveStartEnd"
-                    />
-                    <YAxis className="text-[10px] sm:text-xs" tick={{ fontSize: 10 }} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar 
-                      dataKey="cards" 
-                      fill="hsl(var(--primary))" 
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={60}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartContainer>
+              <div className="h-[200px] sm:h-[250px] lg:h-[280px] w-full">
+                <ChartContainer
+                  config={{
+                    cards: {
+                      label: "Cards Studied",
+                      color: "hsl(var(--secondary))",
+                    },
+                  }}
+                  className="h-full w-full"
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={studyData}>
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" />
+                      <XAxis 
+                        dataKey="date" 
+                        className="text-[10px] sm:text-xs" 
+                        tick={{ fontSize: 10 }}
+                        interval="preserveStartEnd"
+                      />
+                      <YAxis className="text-[10px] sm:text-xs" tick={{ fontSize: 10 }} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Bar 
+                        dataKey="cards" 
+                        fill="hsl(var(--primary))" 
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={60}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              </div>
             </CardContent>
           </Card>
         </div>
