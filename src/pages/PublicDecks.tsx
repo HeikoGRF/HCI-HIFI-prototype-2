@@ -13,7 +13,9 @@ export default function PublicDecks() {
   const [user, setUser] = useState<any>(null);
   const [publicDecks, setPublicDecks] = useState<any[]>([]);
   const [savedDeckIds, setSavedDeckIds] = useState<Set<string>>(new Set());
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(() => {
+    return sessionStorage.getItem('publicDecksSearch') || "";
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -83,6 +85,11 @@ export default function PublicDecks() {
       }
     }
   };
+
+  // Save search query to session storage
+  useEffect(() => {
+    sessionStorage.setItem('publicDecksSearch', searchQuery);
+  }, [searchQuery]);
 
   const filteredDecks = publicDecks.filter(
     (deck) =>

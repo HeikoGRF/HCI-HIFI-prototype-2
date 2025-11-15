@@ -14,12 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      deck_likes: {
+        Row: {
+          created_at: string
+          deck_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          deck_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          deck_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deck_likes_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "decks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       decks: {
         Row: {
           created_at: string | null
           description: string | null
           id: string
           is_public: boolean | null
+          likes_count: number | null
           school_name: string | null
           subject: string | null
           title: string
@@ -31,6 +61,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_public?: boolean | null
+          likes_count?: number | null
           school_name?: string | null
           subject?: string | null
           title: string
@@ -42,6 +73,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_public?: boolean | null
+          likes_count?: number | null
           school_name?: string | null
           subject?: string | null
           title?: string
