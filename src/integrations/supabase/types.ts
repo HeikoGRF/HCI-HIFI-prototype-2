@@ -50,8 +50,8 @@ export type Database = {
           id: string
           is_public: boolean | null
           likes_count: number | null
-          school_name: string | null
-          subject: string | null
+          school_name: string
+          subject: string
           title: string
           updated_at: string | null
           user_id: string
@@ -62,8 +62,8 @@ export type Database = {
           id?: string
           is_public?: boolean | null
           likes_count?: number | null
-          school_name?: string | null
-          subject?: string | null
+          school_name: string
+          subject: string
           title: string
           updated_at?: string | null
           user_id: string
@@ -74,8 +74,8 @@ export type Database = {
           id?: string
           is_public?: boolean | null
           likes_count?: number | null
-          school_name?: string | null
-          subject?: string | null
+          school_name?: string
+          subject?: string
           title?: string
           updated_at?: string | null
           user_id?: string

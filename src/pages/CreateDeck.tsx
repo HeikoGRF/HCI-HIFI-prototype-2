@@ -23,6 +23,7 @@ const CreateDeck = () => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [subject, setSubject] = useState("");
+  const [schoolName, setSchoolName] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([
     { question: "", answer: "" }
@@ -64,6 +65,7 @@ const CreateDeck = () => {
           title,
           description,
           subject,
+          school_name: schoolName,
           is_public: isPublic
         })
         .select()
@@ -157,12 +159,24 @@ const CreateDeck = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="subject">Subject</Label>
+                  <Label htmlFor="subject">Subject *</Label>
                   <Input
                     id="subject"
                     placeholder="e.g., Spanish, Biology, Math"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="schoolName">University/School *</Label>
+                  <Input
+                    id="schoolName"
+                    placeholder="e.g., Harvard University, MIT, Stanford"
+                    value={schoolName}
+                    onChange={(e) => setSchoolName(e.target.value)}
+                    required
                   />
                 </div>
 
