@@ -180,12 +180,22 @@ export default function DeckRoadmap({ deckId, subtopics }: DeckRoadmapProps) {
   };
 
   const calculateSubtopicProgress = async (userId: string, subtopicId: string) => {
+    // Handle unassigned cards (subtopic_id is null)
+    const isUnassigned = subtopicId === 'unassigned';
+    
     // Get all flashcards for this subtopic
-    const { data: flashcards } = await supabase
+    let query = supabase
       .from("flashcards")
       .select("id")
-      .eq("deck_id", deckId)
-      .eq("subtopic_id", subtopicId);
+      .eq("deck_id", deckId);
+    
+    if (isUnassigned) {
+      query = query.is("subtopic_id", null);
+    } else {
+      query = query.eq("subtopic_id", subtopicId);
+    }
+    
+    const { data: flashcards } = await query;
 
     const totalCards = flashcards?.length || 0;
     if (totalCards === 0) {
