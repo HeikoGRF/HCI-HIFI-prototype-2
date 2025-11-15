@@ -42,6 +42,38 @@ const DeckDetails = () => {
   useEffect(() => {
     loadDeckDetails();
     loadStudyPlan();
+
+    // Reload when page becomes visible (user returns from study session)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadDeckDetails();
+        loadStudyPlan();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Set up real-time subscription for progress updates
+    const channel = supabase
+      .channel('deck-details-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'flashcard_reviews'
+        },
+        () => {
+          // Reload deck details when any review changes
+          loadDeckDetails();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      supabase.removeChannel(channel);
+    };
   }, [deckId]);
 
   useEffect(() => {
