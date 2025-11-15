@@ -199,88 +199,6 @@ const Dashboard = () => {
       </header>
 
       <main className="container mx-auto px-4 lg:px-8 py-6 lg:py-8">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 mb-8">
-          {/* Streak Card */}
-          <Card 
-            className="shadow-card hover:shadow-elevated transition-all cursor-pointer border-l-4 border-l-accent group"
-            onClick={() => navigate("/statistics")}
-          >
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg flex items-center gap-2 group-hover:text-accent transition-colors">
-                  <Flame className="w-5 h-5 text-accent" />
-                  Streak
-                </CardTitle>
-                <Badge variant="secondary" className="bg-accent/10 text-accent border-accent/20">
-                  {stats?.current_streak || 0} days
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl lg:text-3xl font-bold text-foreground">
-                {stats?.current_streak || 0}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Longest: {stats?.longest_streak || 0} days
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Level Card */}
-          <Card 
-            className="shadow-card hover:shadow-elevated transition-all cursor-pointer border-l-4 border-l-primary group"
-            onClick={() => navigate("/statistics")}
-          >
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg flex items-center gap-2 group-hover:text-primary transition-colors">
-                  <Trophy className="w-5 h-5 text-primary" />
-                  Level
-                </CardTitle>
-                <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">
-                  Level {currentLevel}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl lg:text-3xl font-bold text-foreground mb-2">
-                {currentLevel}
-              </p>
-              <Progress value={xpProgress} className="h-2 mb-1" />
-              <p className="text-xs text-muted-foreground">
-                {currentXP} / {xpForNextLevel} XP
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Total XP Card */}
-          <Card 
-            className="shadow-card hover:shadow-elevated transition-all cursor-pointer border-l-4 border-l-success sm:col-span-2 lg:col-span-1 group"
-            onClick={() => navigate("/statistics")}
-          >
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg flex items-center gap-2 group-hover:text-success transition-colors">
-                  <Zap className="w-5 h-5 text-success" />
-                  Total XP
-                </CardTitle>
-                <Badge variant="secondary" className="bg-success/10 text-success border-success/20">
-                  Lifetime
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl lg:text-3xl font-bold text-foreground">
-                {stats?.total_xp || 0}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Experience points earned
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* Quick Actions */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4 mb-8">
           <Button
@@ -309,7 +227,7 @@ const Dashboard = () => {
         </div>
 
         {/* My Decks */}
-        <section className="mb-8">
+        <section className="mb-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-2xl lg:text-3xl font-bold flex items-center gap-2">
               <BookOpen className="w-6 h-6 lg:w-7 lg:h-7 text-primary" />
@@ -388,7 +306,7 @@ const Dashboard = () => {
 
         {/* Saved Public Decks */}
         {savedDecks.length > 0 && (
-          <section>
+          <section className="mb-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-2xl lg:text-3xl font-bold flex items-center gap-2">
                 <Globe className="w-6 h-6 lg:w-7 lg:h-7 text-accent" />
@@ -446,6 +364,47 @@ const Dashboard = () => {
             </div>
           </section>
         )}
+
+        {/* Stats Summary - Compact */}
+        <Card 
+          className="shadow-card hover:shadow-elevated transition-all cursor-pointer group border-l-4 border-l-primary"
+          onClick={() => navigate("/statistics")}
+        >
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg flex items-center gap-2 group-hover:text-primary transition-colors">
+                <TrendingUp className="w-5 h-5 text-primary" />
+                Your Progress
+              </CardTitle>
+              <Badge variant="secondary" className="text-xs">View Details</Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-1 mb-1">
+                  <Trophy className="w-4 h-4 text-primary" />
+                  <p className="text-xs text-muted-foreground">Level</p>
+                </div>
+                <p className="text-xl font-bold text-foreground">{currentLevel}</p>
+              </div>
+              <div className="text-center border-l border-r border-border">
+                <div className="flex items-center justify-center gap-1 mb-1">
+                  <Flame className="w-4 h-4 text-accent" />
+                  <p className="text-xs text-muted-foreground">Streak</p>
+                </div>
+                <p className="text-xl font-bold text-foreground">{stats?.current_streak || 0}</p>
+              </div>
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-1 mb-1">
+                  <Zap className="w-4 h-4 text-success" />
+                  <p className="text-xs text-muted-foreground">Total XP</p>
+                </div>
+                <p className="text-xl font-bold text-foreground">{stats?.total_xp || 0}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </main>
     </div>
   );
