@@ -41,7 +41,7 @@ export default function DeckRoadmap({ deckId, subtopics }: DeckRoadmapProps) {
     loadRoadmapData();
 
     // Set up real-time subscription for flashcard reviews
-    const channel = supabase
+    const reviewsChannel = supabase
       .channel('deck-progress-updates')
       .on(
         'postgres_changes',
@@ -50,16 +50,33 @@ export default function DeckRoadmap({ deckId, subtopics }: DeckRoadmapProps) {
           schema: 'public',
           table: 'flashcard_reviews'
         },
-        (payload) => {
-          console.log('Progress update detected:', payload);
+        () => {
           // Reload roadmap data when any review is created or updated
           loadRoadmapData();
         }
       )
       .subscribe();
 
+    // Also subscribe to user_stats changes for XP/level updates
+    const statsChannel = supabase
+      .channel('deck-stats-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'user_stats'
+        },
+        () => {
+          // Reload when user stats change
+          loadRoadmapData();
+        }
+      )
+      .subscribe();
+
     return () => {
-      supabase.removeChannel(channel);
+      supabase.removeChannel(reviewsChannel);
+      supabase.removeChannel(statsChannel);
     };
   }, [deckId]);
 
