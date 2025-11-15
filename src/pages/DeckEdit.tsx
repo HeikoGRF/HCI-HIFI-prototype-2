@@ -31,6 +31,8 @@ const DeckEdit = () => {
   const [deck, setDeck] = useState<any>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [subject, setSubject] = useState("");
+  const [schoolName, setSchoolName] = useState("");
   const [subtopics, setSubtopics] = useState<Subtopic[]>([]);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,6 +84,8 @@ const DeckEdit = () => {
       setDeck(deckData);
       setTitle(deckData.title);
       setDescription(deckData.description || "");
+      setSubject(deckData.subject || "");
+      setSchoolName(deckData.school_name || "");
 
       // Load subtopics
       const { data: subtopicsData, error: subtopicsError } = await supabase
@@ -114,10 +118,10 @@ const DeckEdit = () => {
   };
 
   const handleSave = async () => {
-    if (!title.trim()) {
+    if (!title.trim() || !subject.trim() || !schoolName.trim()) {
       toast({
-        title: "Title required",
-        description: "Please enter a deck title.",
+        title: "Required fields missing",
+        description: "Please enter a title, subject, and university/school.",
         variant: "destructive",
       });
       return;
@@ -131,6 +135,8 @@ const DeckEdit = () => {
         .update({
           title: title.trim(),
           description: description.trim(),
+          subject: subject.trim(),
+          school_name: schoolName.trim(),
         })
         .eq("id", deckId);
 
@@ -359,11 +365,12 @@ const DeckEdit = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <label className="text-sm font-medium mb-2 block">Deck Title</label>
+              <label className="text-sm font-medium mb-2 block">Deck Title *</label>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Enter deck title"
+                required
               />
             </div>
 
@@ -374,6 +381,26 @@ const DeckEdit = () => {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add a description for this deck"
                 rows={3}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-medium mb-2 block">Subject *</label>
+              <Input
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="e.g., Spanish, Biology, Math"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-medium mb-2 block">University/School *</label>
+              <Input
+                value={schoolName}
+                onChange={(e) => setSchoolName(e.target.value)}
+                placeholder="e.g., Harvard University, MIT, Stanford"
+                required
               />
             </div>
           </CardContent>

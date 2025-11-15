@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Plus, Check, ArrowLeft, Heart } from "lucide-react";
+import { Search, Plus, Check, ArrowLeft, Heart, Filter } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function PublicDecks() {
   const navigate = useNavigate();
@@ -17,6 +19,8 @@ export default function PublicDecks() {
   const [searchQuery, setSearchQuery] = useState(() => {
     return sessionStorage.getItem('publicDecksSearch') || "";
   });
+  const [selectedUniversity, setSelectedUniversity] = useState<string>("all");
+  const [selectedSubject, setSelectedSubject] = useState<string>("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -184,12 +188,22 @@ export default function PublicDecks() {
   }, [searchQuery]);
 
   const filteredDecks = publicDecks.filter(
-    (deck) =>
-      deck.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      deck.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      deck.subject?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      deck.school_name?.toLowerCase().includes(searchQuery.toLowerCase())
+    (deck) => {
+      const matchesSearch = deck.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        deck.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        deck.subject?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        deck.school_name?.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      const matchesUniversity = selectedUniversity === "all" || deck.school_name === selectedUniversity;
+      const matchesSubject = selectedSubject === "all" || deck.subject === selectedSubject;
+      
+      return matchesSearch && matchesUniversity && matchesSubject;
+    }
   );
+
+  // Get unique universities and subjects for filters
+  const universities = Array.from(new Set(publicDecks.map(d => d.school_name).filter(Boolean))).sort();
+  const subjects = Array.from(new Set(publicDecks.map(d => d.subject).filter(Boolean))).sort();
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -198,17 +212,73 @@ export default function PublicDecks() {
           <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-3xl font-bold">Public Decks</h1>
+          <div className="flex-1">
+            <h1 className="text-3xl font-bold">Browse Public Decks</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Search by university and subject to find study materials
+            </p>
+          </div>
         </div>
 
-        <div className="mb-6 relative">
-          <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
-          <Input
-            placeholder="Search decks by title, subject, university, or description..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
+        <div className="mb-6 space-y-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
+            <Input
+              placeholder="Search by university, subject, title, or description..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+
+          {/* Filters */}
+          <div className="flex gap-3 items-center flex-wrap">
+            <Filter className="h-4 w-4 text-muted-foreground" />
+            <Select value={selectedUniversity} onValueChange={setSelectedUniversity}>
+              <SelectTrigger className="w-[240px]">
+                <SelectValue placeholder="All Universities" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Universities</SelectItem>
+                {universities.map((uni) => (
+                  <SelectItem key={uni} value={uni}>
+                    {uni}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="All Subjects" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Subjects</SelectItem>
+                {subjects.map((subj) => (
+                  <SelectItem key={subj} value={subj}>
+                    {subj}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {(selectedUniversity !== "all" || selectedSubject !== "all") && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSelectedUniversity("all");
+                  setSelectedSubject("all");
+                }}
+              >
+                Clear Filters
+              </Button>
+            )}
+
+            <Badge variant="secondary" className="ml-auto">
+              {filteredDecks.length} {filteredDecks.length === 1 ? 'deck' : 'decks'}
+            </Badge>
+          </div>
         </div>
 
         {loading ? (
