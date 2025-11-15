@@ -39,6 +39,28 @@ export default function DeckRoadmap({ deckId, subtopics }: DeckRoadmapProps) {
 
   useEffect(() => {
     loadRoadmapData();
+
+    // Set up real-time subscription for flashcard reviews
+    const channel = supabase
+      .channel('deck-progress-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'flashcard_reviews'
+        },
+        (payload) => {
+          console.log('Progress update detected:', payload);
+          // Reload roadmap data when any review is created or updated
+          loadRoadmapData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [deckId]);
 
   const loadRoadmapData = async () => {
