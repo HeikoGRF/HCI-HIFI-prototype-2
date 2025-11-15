@@ -454,11 +454,14 @@ const DeckDetails = () => {
         )}
 
         {/* Friend Progress Roadmap */}
-        {subtopics.length > 0 && (
+        {(subtopics.length > 0 || unassignedCards) && (
           <div className="mb-6">
             <DeckRoadmap 
               deckId={deckId!} 
-              subtopics={subtopics.map(s => ({ id: s.id, name: s.name }))} 
+              subtopics={[
+                ...subtopics.map(s => ({ id: s.id, name: s.name })),
+                ...(unassignedCards ? [{ id: 'unassigned', name: 'Unassigned Cards' }] : [])
+              ]} 
             />
           </div>
         )}
