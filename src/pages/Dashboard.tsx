@@ -202,10 +202,13 @@ const Dashboard = () => {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 mb-8">
           {/* Streak Card */}
-          <Card className="shadow-card hover:shadow-elevated transition-shadow border-l-4 border-l-accent">
+          <Card 
+            className="shadow-card hover:shadow-elevated transition-all cursor-pointer border-l-4 border-l-accent group"
+            onClick={() => navigate("/statistics")}
+          >
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg flex items-center gap-2">
+                <CardTitle className="text-lg flex items-center gap-2 group-hover:text-accent transition-colors">
                   <Flame className="w-5 h-5 text-accent" />
                   Streak
                 </CardTitle>
@@ -225,10 +228,13 @@ const Dashboard = () => {
           </Card>
 
           {/* Level Card */}
-          <Card className="shadow-card hover:shadow-elevated transition-shadow border-l-4 border-l-primary">
+          <Card 
+            className="shadow-card hover:shadow-elevated transition-all cursor-pointer border-l-4 border-l-primary group"
+            onClick={() => navigate("/statistics")}
+          >
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg flex items-center gap-2">
+                <CardTitle className="text-lg flex items-center gap-2 group-hover:text-primary transition-colors">
                   <Trophy className="w-5 h-5 text-primary" />
                   Level
                 </CardTitle>
@@ -249,10 +255,13 @@ const Dashboard = () => {
           </Card>
 
           {/* Total XP Card */}
-          <Card className="shadow-card hover:shadow-elevated transition-shadow border-l-4 border-l-success sm:col-span-2 lg:col-span-1">
+          <Card 
+            className="shadow-card hover:shadow-elevated transition-all cursor-pointer border-l-4 border-l-success sm:col-span-2 lg:col-span-1 group"
+            onClick={() => navigate("/statistics")}
+          >
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg flex items-center gap-2">
+                <CardTitle className="text-lg flex items-center gap-2 group-hover:text-success transition-colors">
                   <Zap className="w-5 h-5 text-success" />
                   Total XP
                 </CardTitle>
