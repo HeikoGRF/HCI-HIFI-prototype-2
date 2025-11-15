@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, BookOpen, Edit, Play, Target, TrendingUp, Calendar, Clock, Settings } from "lucide-react";
+import { ArrowLeft, BookOpen, Edit, Play, Target, TrendingUp, Calendar, Clock, Settings, Plus, Check, Heart } from "lucide-react";
 import { StudyPlanDialog } from "@/components/StudyPlanDialog";
 import { calculateStudyPlanRecommendation } from "@/utils/studyPlanCalculator";
 import DeckRoadmap from "@/components/DeckRoadmap";
@@ -34,6 +34,9 @@ const DeckDetails = () => {
   const [planRecommendation, setPlanRecommendation] = useState<any>(null);
   const [showPlanDialog, setShowPlanDialog] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isLiked, setIsLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(0);
   const [pomodoroWorkMinutes, setPomodoroWorkMinutes] = useState<number>(() => {
     const saved = localStorage.getItem(`pomodoro_work_${deckId}`);
     return saved ? parseInt(saved) : 25;
@@ -110,6 +113,7 @@ const DeckDetails = () => {
       }
 
       setDeck(deckData);
+      setLikesCount(deckData.likes_count || 0);
 
       // Check if user can edit (owns it or has saved the public deck)
       const isOwner = deckData.user_id === user.id;
@@ -120,7 +124,18 @@ const DeckDetails = () => {
         .eq("deck_id", deckId)
         .maybeSingle();
 
-      setCanEdit(isOwner || (deckData.is_public && savedDeck !== null));
+      setIsSaved(!!savedDeck);
+      setCanEdit(isOwner || !!savedDeck);
+
+      // Check if user has liked this deck
+      const { data: likeData } = await supabase
+        .from("deck_likes")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("deck_id", deckId)
+        .maybeSingle();
+
+      setIsLiked(!!likeData);
 
       // Load subtopics
       const { data: subtopicsData, error: subtopicsError } = await supabase
@@ -242,6 +257,78 @@ const DeckDetails = () => {
     }
   };
 
+  const toggleSaveDeck = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      if (isSaved) {
+        const { error } = await supabase
+          .from("user_saved_decks")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("deck_id", deckId);
+
+        if (!error) {
+          setIsSaved(false);
+          toast({ title: "Deck removed from your dashboard" });
+        }
+      } else {
+        const { error } = await supabase
+          .from("user_saved_decks")
+          .insert({ user_id: user.id, deck_id: deckId });
+
+        if (!error) {
+          setIsSaved(true);
+          toast({ title: "Deck added to your dashboard" });
+        }
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const toggleLikeDeck = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      if (isLiked) {
+        const { error } = await supabase
+          .from("deck_likes")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("deck_id", deckId);
+
+        if (!error) {
+          setIsLiked(false);
+          setLikesCount(prev => prev - 1);
+          toast({ title: "Removed like" });
+        }
+      } else {
+        const { error } = await supabase
+          .from("deck_likes")
+          .insert({ user_id: user.id, deck_id: deckId });
+
+        if (!error) {
+          setIsLiked(true);
+          setLikesCount(prev => prev + 1);
+          toast({ title: "Liked deck!" });
+        }
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -268,6 +355,35 @@ const DeckDetails = () => {
             Back to Dashboard
           </Button>
           <div className="flex gap-2">
+            {deck?.is_public && !canEdit && (
+              <Button
+                variant={isSaved ? "secondary" : "default"}
+                onClick={toggleSaveDeck}
+                className="gap-2"
+              >
+                {isSaved ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    Added
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" />
+                    Add to Dashboard
+                  </>
+                )}
+              </Button>
+            )}
+            {deck?.is_public && (
+              <Button
+                variant="outline"
+                onClick={toggleLikeDeck}
+                className="gap-2"
+              >
+                <Heart className={`w-4 h-4 ${isLiked ? 'fill-current text-red-500' : ''}`} />
+                {likesCount}
+              </Button>
+            )}
             {canEdit && (
               <>
                 <QuickAddFlashcard

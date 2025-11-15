@@ -16,6 +16,8 @@ export default function Friends() {
   const [friends, setFriends] = useState<any[]>([]);
   const [pendingRequests, setPendingRequests] = useState<any[]>([]);
   const [sentRequests, setSentRequests] = useState<any[]>([]);
+  const [usernameSuggestions, setUsernameSuggestions] = useState<any[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -26,6 +28,31 @@ export default function Friends() {
         loadSentRequests(user.id);
       }
     });
+
+    // Set up real-time subscription for friendships
+    const channel = supabase
+      .channel('friendships-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'friendships'
+        },
+        () => {
+          // Reload data when friendships change
+          if (user) {
+            loadFriends(user.id);
+            loadPendingRequests(user.id);
+            loadSentRequests(user.id);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const loadFriends = async (userId: string) => {
@@ -78,14 +105,38 @@ export default function Friends() {
     setSentRequests(data || []);
   };
 
-  const sendFriendRequest = async () => {
-    if (!user || !searchEmail.trim()) return;
+  // Load username suggestions as user types
+  useEffect(() => {
+    const loadSuggestions = async () => {
+      if (!searchEmail.trim() || searchEmail.length < 2) {
+        setUsernameSuggestions([]);
+        setShowSuggestions(false);
+        return;
+      }
+
+      const { data } = await supabase
+        .from("profiles")
+        .select("id, username")
+        .ilike("username", `%${searchEmail.trim()}%`)
+        .limit(5);
+
+      setUsernameSuggestions(data || []);
+      setShowSuggestions((data?.length || 0) > 0);
+    };
+
+    const timeoutId = setTimeout(loadSuggestions, 300);
+    return () => clearTimeout(timeoutId);
+  }, [searchEmail]);
+
+  const sendFriendRequest = async (selectedUsername?: string) => {
+    const username = selectedUsername || searchEmail.trim();
+    if (!user || !username) return;
 
     // Search by username or email
     const { data: targetUsers } = await supabase
       .from("profiles")
       .select("id, username")
-      .or(`username.ilike.%${searchEmail.trim()}%`)
+      .or(`username.ilike.%${username}%`)
       .limit(5);
 
     if (!targetUsers || targetUsers.length === 0) {
@@ -166,17 +217,42 @@ export default function Friends() {
 
         <Card className="p-6 mb-6">
           <h2 className="text-lg font-semibold mb-4">Add Friend</h2>
-          <div className="flex gap-2">
-            <Input
-              placeholder="Enter username..."
-              value={searchEmail}
-              onChange={(e) => setSearchEmail(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && sendFriendRequest()}
-            />
-            <Button onClick={sendFriendRequest}>
-              <UserPlus className="h-4 w-4 mr-2" />
-              Send Request
-            </Button>
+          <div className="relative">
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Input
+                  placeholder="Enter username..."
+                  value={searchEmail}
+                  onChange={(e) => setSearchEmail(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && sendFriendRequest()}
+                  onFocus={() => setShowSuggestions(usernameSuggestions.length > 0)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+                />
+                {showSuggestions && usernameSuggestions.length > 0 && (
+                  <Card className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto">
+                    {usernameSuggestions.map((suggestion) => (
+                      <button
+                        key={suggestion.id}
+                        className="w-full px-4 py-2 text-left hover:bg-muted transition-colors"
+                        onClick={() => {
+                          setSearchEmail(suggestion.username);
+                          sendFriendRequest(suggestion.username);
+                        }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-muted-foreground" />
+                          <span>{suggestion.username}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </Card>
+                )}
+              </div>
+              <Button onClick={() => sendFriendRequest()}>
+                <UserPlus className="h-4 w-4 mr-2" />
+                Send Request
+              </Button>
+            </div>
           </div>
         </Card>
 
