@@ -361,9 +361,10 @@ const DeckDetails = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b bg-card shadow-card">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+        <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <Button
             variant="ghost"
+            size="sm"
             onClick={() => {
               const referrer = sessionStorage.getItem("deckDetailsReferrer");
               if (referrer) {
@@ -376,9 +377,10 @@ const DeckDetails = () => {
             className="gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back
+            <span className="hidden sm:inline">Back</span>
+            <span className="sm:hidden">Back</span>
           </Button>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap w-full sm:w-auto">
             {deck?.is_public && !canEdit && (
               <Button
                 variant={isSaved ? "secondary" : "default"}
@@ -429,35 +431,35 @@ const DeckDetails = () => {
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 max-w-4xl">
         {/* Deck Overview */}
-        <Card className="shadow-elevated mb-6">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div>
-                <CardTitle className="text-3xl mb-2">{deck?.title}</CardTitle>
+        <Card className="shadow-elevated mb-4 sm:mb-6">
+          <CardHeader className="px-4 sm:px-6 py-4 sm:py-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <CardTitle className="text-2xl sm:text-3xl mb-2 break-words">{deck?.title}</CardTitle>
                 {deck?.description && (
-                  <CardDescription className="text-base">{deck.description}</CardDescription>
+                  <CardDescription className="text-sm sm:text-base">{deck.description}</CardDescription>
                 )}
               </div>
-              <div className="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center">
-                <BookOpen className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl gradient-primary flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 gap-4 mb-4">
+          <CardContent className="px-4 sm:px-6">
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-4">
               <div className="text-center">
-                <div className="text-2xl font-bold text-primary">{totalCards}</div>
-                <div className="text-sm text-muted-foreground">Total Cards</div>
+                <div className="text-xl sm:text-2xl font-bold text-primary">{totalCards}</div>
+                <div className="text-xs sm:text-sm text-muted-foreground">Total Cards</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-secondary">{totalMastered}</div>
-                <div className="text-sm text-muted-foreground">Mastered</div>
+                <div className="text-xl sm:text-2xl font-bold text-secondary">{totalMastered}</div>
+                <div className="text-xs sm:text-sm text-muted-foreground">Mastered</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold">{overallProgress}%</div>
-                <div className="text-sm text-muted-foreground">Progress</div>
+                <div className="text-xl sm:text-2xl font-bold">{overallProgress}%</div>
+                <div className="text-xs sm:text-sm text-muted-foreground">Progress</div>
               </div>
             </div>
             <div className="space-y-2">
