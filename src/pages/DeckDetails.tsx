@@ -348,11 +348,19 @@ const DeckDetails = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <Button
             variant="ghost"
-            onClick={() => navigate("/dashboard")}
+            onClick={() => {
+              const referrer = sessionStorage.getItem("deckDetailsReferrer");
+              if (referrer) {
+                sessionStorage.removeItem("deckDetailsReferrer");
+                navigate(referrer);
+              } else {
+                navigate("/dashboard");
+              }
+            }}
             className="gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Dashboard
+            Back
           </Button>
           <div className="flex gap-2">
             {deck?.is_public && !canEdit && (

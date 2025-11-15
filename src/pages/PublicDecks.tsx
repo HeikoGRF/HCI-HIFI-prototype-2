@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Plus, Check, ArrowLeft } from "lucide-react";
+import { Search, Plus, Check, ArrowLeft, Heart } from "lucide-react";
 
 export default function PublicDecks() {
   const navigate = useNavigate();
@@ -13,15 +13,21 @@ export default function PublicDecks() {
   const [user, setUser] = useState<any>(null);
   const [publicDecks, setPublicDecks] = useState<any[]>([]);
   const [savedDeckIds, setSavedDeckIds] = useState<Set<string>>(new Set());
+  const [likedDeckIds, setLikedDeckIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState(() => {
     return sessionStorage.getItem('publicDecksSearch') || "";
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUser(user);
+      if (user) {
+        loadSavedDecks(user.id);
+        loadLikedDecks(user.id);
+      }
+    });
     loadPublicDecks();
-    loadSavedDecks();
   }, []);
 
   const loadPublicDecks = async () => {
@@ -39,19 +45,30 @@ export default function PublicDecks() {
     setLoading(false);
   };
 
-  const loadSavedDecks = async () => {
-    if (!user) return;
+  const loadSavedDecks = async (userId: string) => {
     const { data } = await supabase
       .from("user_saved_decks")
       .select("deck_id")
-      .eq("user_id", user.id);
+      .eq("user_id", userId);
 
     if (data) {
       setSavedDeckIds(new Set(data.map((d) => d.deck_id)));
     }
   };
 
-  const toggleSaveDeck = async (deckId: string) => {
+  const loadLikedDecks = async (userId: string) => {
+    const { data } = await supabase
+      .from("deck_likes")
+      .select("deck_id")
+      .eq("user_id", userId);
+
+    if (data) {
+      setLikedDeckIds(new Set(data.map((d) => d.deck_id)));
+    }
+  };
+
+  const toggleSaveDeck = async (deckId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     if (!user) {
       toast({ title: "Please login to save decks", variant: "destructive" });
       return;
@@ -84,6 +101,55 @@ export default function PublicDecks() {
         toast({ title: "Deck added to your dashboard" });
       }
     }
+  };
+
+  const toggleLikeDeck = async (deckId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (!user) {
+      toast({ title: "Please login to like decks", variant: "destructive" });
+      return;
+    }
+
+    const isLiked = likedDeckIds.has(deckId);
+
+    if (isLiked) {
+      const { error } = await supabase
+        .from("deck_likes")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("deck_id", deckId);
+
+      if (!error) {
+        setLikedDeckIds((prev) => {
+          const next = new Set(prev);
+          next.delete(deckId);
+          return next;
+        });
+        setPublicDecks((prev) =>
+          prev.map((d) =>
+            d.id === deckId ? { ...d, likes_count: (d.likes_count || 1) - 1 } : d
+          )
+        );
+      }
+    } else {
+      const { error } = await supabase
+        .from("deck_likes")
+        .insert({ user_id: user.id, deck_id: deckId });
+
+      if (!error) {
+        setLikedDeckIds((prev) => new Set(prev).add(deckId));
+        setPublicDecks((prev) =>
+          prev.map((d) =>
+            d.id === deckId ? { ...d, likes_count: (d.likes_count || 0) + 1 } : d
+          )
+        );
+      }
+    }
+  };
+
+  const handleDeckClick = (deckId: string) => {
+    sessionStorage.setItem("deckDetailsReferrer", "/public-decks");
+    navigate(`/deck/${deckId}`);
   };
 
   // Save search query to session storage
@@ -123,18 +189,30 @@ export default function PublicDecks() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredDecks.map((deck) => (
-              <Card key={deck.id} className="p-6 hover:border-primary transition-colors">
+              <Card 
+                key={deck.id} 
+                className="p-6 hover:border-primary transition-colors cursor-pointer"
+                onClick={() => handleDeckClick(deck.id)}
+              >
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex-1">
                     <h3 className="font-semibold text-lg mb-1">{deck.title}</h3>
                     <p className="text-sm text-muted-foreground mb-2">
                       by {deck.profiles?.username || "Anonymous"}
                     </p>
-                    {deck.subject && (
-                      <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
-                        {deck.subject}
-                      </span>
-                    )}
+                    <div className="flex gap-2 items-center flex-wrap">
+                      {deck.subject && (
+                        <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                          {deck.subject}
+                        </span>
+                      )}
+                      {savedDeckIds.has(deck.id) && (
+                        <span className="text-xs bg-secondary/50 text-secondary-foreground px-2 py-1 rounded flex items-center gap-1">
+                          <Check className="h-3 w-3" />
+                          Added
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
                 
@@ -142,25 +220,37 @@ export default function PublicDecks() {
                   {deck.description || "No description"}
                 </p>
 
-                <div className="flex gap-2">
+                <div className="flex gap-2 items-center">
                   <Button
                     variant="outline"
                     size="sm"
                     className="flex-1"
-                    onClick={() => navigate(`/deck/${deck.id}`)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeckClick(deck.id);
+                    }}
                   >
                     View
                   </Button>
                   <Button
                     variant={savedDeckIds.has(deck.id) ? "secondary" : "default"}
                     size="sm"
-                    onClick={() => toggleSaveDeck(deck.id)}
+                    onClick={(e) => toggleSaveDeck(deck.id, e)}
                   >
                     {savedDeckIds.has(deck.id) ? (
                       <Check className="h-4 w-4" />
                     ) : (
                       <Plus className="h-4 w-4" />
                     )}
+                  </Button>
+                  <Button
+                    variant={likedDeckIds.has(deck.id) ? "default" : "outline"}
+                    size="sm"
+                    onClick={(e) => toggleLikeDeck(deck.id, e)}
+                    className="flex items-center gap-1"
+                  >
+                    <Heart className={`h-4 w-4 ${likedDeckIds.has(deck.id) ? "fill-current" : ""}`} />
+                    <span className="text-xs">{deck.likes_count || 0}</span>
                   </Button>
                 </div>
               </Card>
