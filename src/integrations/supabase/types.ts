@@ -516,7 +516,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      are_friends: {
+        Args: { user_id_1: string; user_id_2: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
