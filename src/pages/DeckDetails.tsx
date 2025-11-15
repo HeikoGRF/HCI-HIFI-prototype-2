@@ -71,6 +71,32 @@ const DeckDetails = () => {
           loadDeckDetails();
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'deck_likes',
+          filter: `deck_id=eq.${deckId}`
+        },
+        async (payload) => {
+          const { data: { user: currentUser } } = await supabase.auth.getUser();
+          
+          if (payload.eventType === 'INSERT') {
+            const newLike = payload.new as { deck_id: string; user_id: string };
+            setLikesCount((prev) => prev + 1);
+            if (currentUser && newLike.user_id === currentUser.id) {
+              setIsLiked(true);
+            }
+          } else if (payload.eventType === 'DELETE') {
+            const deletedLike = payload.old as { deck_id: string; user_id: string };
+            setLikesCount((prev) => Math.max(prev - 1, 0));
+            if (currentUser && deletedLike.user_id === currentUser.id) {
+              setIsLiked(false);
+            }
+          }
+        }
+      )
       .subscribe();
 
     return () => {

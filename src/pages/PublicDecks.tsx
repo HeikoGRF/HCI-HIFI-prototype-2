@@ -28,6 +28,52 @@ export default function PublicDecks() {
       }
     });
     loadPublicDecks();
+
+    // Subscribe to real-time like changes
+    const channel = supabase
+      .channel('public-deck-likes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'deck_likes'
+        },
+        async (payload) => {
+          const { data: { user: currentUser } } = await supabase.auth.getUser();
+          
+          if (payload.eventType === 'INSERT') {
+            const newLike = payload.new as { deck_id: string; user_id: string };
+            setPublicDecks((prev) =>
+              prev.map((d) =>
+                d.id === newLike.deck_id ? { ...d, likes_count: (d.likes_count || 0) + 1 } : d
+              )
+            );
+            if (currentUser && newLike.user_id === currentUser.id) {
+              setLikedDeckIds((prev) => new Set(prev).add(newLike.deck_id));
+            }
+          } else if (payload.eventType === 'DELETE') {
+            const deletedLike = payload.old as { deck_id: string; user_id: string };
+            setPublicDecks((prev) =>
+              prev.map((d) =>
+                d.id === deletedLike.deck_id ? { ...d, likes_count: Math.max((d.likes_count || 1) - 1, 0) } : d
+              )
+            );
+            if (currentUser && deletedLike.user_id === currentUser.id) {
+              setLikedDeckIds((prev) => {
+                const next = new Set(prev);
+                next.delete(deletedLike.deck_id);
+                return next;
+              });
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const loadPublicDecks = async () => {
