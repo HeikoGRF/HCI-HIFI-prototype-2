@@ -65,8 +65,8 @@ export default function Profile() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b bg-card/95 backdrop-blur shadow-card">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="flex h-16 items-center">
+        <div className="container mx-auto px-3 sm:px-4 lg:px-8">
+          <div className="flex h-14 sm:h-16 items-center">
             <Button
               variant="ghost"
               size="sm"
@@ -75,21 +75,22 @@ export default function Profile() {
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Back to Friends</span>
+              <span className="sm:hidden">Back</span>
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 lg:px-8 py-6 lg:py-8">
+      <main className="container mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
         {/* Profile Header */}
-        <Card className="shadow-card mb-8">
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-              <div className="h-24 w-24 rounded-full gradient-primary flex items-center justify-center shadow-glow">
-                <User className="h-12 w-12 text-white" />
+        <Card className="shadow-card mb-6 sm:mb-8">
+          <CardContent className="pt-4 sm:pt-6 px-4 sm:px-6">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
+              <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full gradient-primary flex items-center justify-center shadow-glow">
+                <User className="h-10 w-10 sm:h-12 sm:w-12 text-white" />
               </div>
               <div className="flex-1 text-center sm:text-left">
-                <h1 className="text-3xl lg:text-4xl font-bold mb-2">{profile.username}</h1>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-2">{profile.username}</h1>
                 {profile.email && (
                   <div className="flex items-center gap-2 text-muted-foreground justify-center sm:justify-start mb-4">
                     <Mail className="h-4 w-4" />

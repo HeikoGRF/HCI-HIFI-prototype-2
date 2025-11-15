@@ -166,20 +166,20 @@ const Dashboard = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 shadow-card">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 gradient-primary px-3 py-1.5 rounded-lg shadow-glow">
-                <Zap className="w-5 h-5 text-white" />
-                <span className="text-white font-bold text-lg hidden sm:inline">FlashLearn</span>
+        <div className="container mx-auto px-3 sm:px-4 lg:px-8">
+          <div className="flex h-14 sm:h-16 items-center justify-between">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex items-center gap-1.5 sm:gap-2 gradient-primary px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg shadow-glow">
+                <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                <span className="text-white font-bold text-base sm:text-lg hidden sm:inline">FlashLearn</span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate("/statistics")}
-                className="gap-2"
+                className="gap-1 sm:gap-2"
               >
                 <TrendingUp className="w-4 h-4" />
                 <span className="hidden sm:inline">Stats</span>
@@ -188,7 +188,7 @@ const Dashboard = () => {
                 variant="ghost"
                 size="sm"
                 onClick={handleSignOut}
-                className="gap-2"
+                className="gap-1 sm:gap-2"
               >
                 <LogOut className="w-4 h-4" />
                 <span className="hidden sm:inline">Sign Out</span>
@@ -198,33 +198,33 @@ const Dashboard = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 lg:px-8 py-6 lg:py-8">
+      <main className="container mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
         {/* Stats Summary - Compact */}
         <Card 
-          className="shadow-card hover:shadow-elevated transition-all cursor-pointer group border-l-4 border-l-primary mb-8"
+          className="shadow-card hover:shadow-elevated transition-all cursor-pointer group border-l-4 border-l-primary mb-6 sm:mb-8"
           onClick={() => navigate("/statistics")}
         >
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-2 sm:pb-3 px-4 sm:px-6">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-lg flex items-center gap-2 group-hover:text-primary transition-colors">
-                <TrendingUp className="w-5 h-5 text-primary" />
+              <CardTitle className="text-base sm:text-lg flex items-center gap-1.5 sm:gap-2 group-hover:text-primary transition-colors">
+                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
                 Your Progress
               </CardTitle>
               <Badge variant="secondary" className="text-xs">View Details</Badge>
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 gap-4">
+          <CardContent className="px-4 sm:px-6">
+            <div className="grid grid-cols-3 gap-3 sm:gap-4">
               <div className="text-center">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <Trophy className="w-4 h-4 text-primary" />
+                <div className="flex items-center justify-center gap-0.5 sm:gap-1 mb-1">
+                  <Trophy className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
                   <p className="text-xs text-muted-foreground">Level</p>
                 </div>
-                <p className="text-xl font-bold text-foreground">{currentLevel}</p>
+                <p className="text-lg sm:text-xl font-bold text-foreground">{currentLevel}</p>
               </div>
               <div className="text-center border-l border-r border-border">
-                <div className="flex items-center justify-center gap-1 mb-1">
-                  <Flame className="w-4 h-4 text-accent" />
+                <div className="flex items-center justify-center gap-0.5 sm:gap-1 mb-1">
+                  <Flame className="w-3 h-3 sm:w-4 sm:h-4 text-accent" />
                   <p className="text-xs text-muted-foreground">Streak</p>
                 </div>
                 <p className="text-xl font-bold text-foreground">{stats?.current_streak || 0}</p>

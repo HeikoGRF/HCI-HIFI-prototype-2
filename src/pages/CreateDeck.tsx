@@ -112,28 +112,30 @@ const CreateDeck = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card shadow-card">
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
           <Button
             variant="ghost"
+            size="sm"
             onClick={() => navigate("/dashboard")}
             className="gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Dashboard
+            <span className="hidden sm:inline">Back to Dashboard</span>
+            <span className="sm:hidden">Back</span>
           </Button>
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-8 max-w-3xl">
+      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 max-w-3xl">
         <Card className="shadow-elevated">
-          <CardHeader>
-            <CardTitle className="text-3xl">Create New Deck</CardTitle>
-            <CardDescription>
+          <CardHeader className="px-4 sm:px-6 py-4 sm:py-6">
+            <CardTitle className="text-2xl sm:text-3xl">Create New Deck</CardTitle>
+            <CardDescription className="text-sm sm:text-base">
               Build a collection of flashcards to master your subject
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+          <CardContent className="px-4 sm:px-6 pb-4 sm:pb-6">
+            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
               {/* Deck Information */}
               <div className="space-y-4">
                 <div className="space-y-2">

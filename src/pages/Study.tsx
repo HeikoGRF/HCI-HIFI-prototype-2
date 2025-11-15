@@ -443,18 +443,20 @@ const Study = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card shadow-card">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-4">
+        <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
+          <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => navigate(`/deck/${deckId}`)}
               className="gap-2"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to Deck
+              <span className="hidden sm:inline">Back to Deck</span>
+              <span className="sm:hidden">Back</span>
             </Button>
             {subtopicName && (
-              <div className="text-sm text-muted-foreground">
+              <div className="text-xs sm:text-sm text-muted-foreground truncate">
                 Studying: <span className="font-medium text-foreground">{subtopicName}</span>
               </div>
             )}
@@ -465,30 +467,30 @@ const Study = () => {
       {/* Compact Pomodoro Timer - Fixed position */}
       <CompactPomodoroTimer workMinutes={pomodoroWorkMinutes} autoStart={true} />
       
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
-        <Tabs value={studyMode} onValueChange={(v) => setStudyMode(v as 'regular' | 'voice')} className="space-y-6">
+      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 max-w-6xl">
+        <Tabs value={studyMode} onValueChange={(v) => setStudyMode(v as 'regular' | 'voice')} className="space-y-4 sm:space-y-6">
           <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
-            <TabsTrigger value="regular">Regular Study</TabsTrigger>
-            <TabsTrigger value="voice">
-              <Mic className="w-4 h-4 mr-2" />
+            <TabsTrigger value="regular" className="text-xs sm:text-sm">Regular Study</TabsTrigger>
+            <TabsTrigger value="voice" className="text-xs sm:text-sm">
+              <Mic className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
               Voice Mode
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="regular" className="space-y-0">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
           {/* Main Study Area */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-4 sm:space-y-6">
             {/* Progress */}
             <Card className="shadow-card">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-xl">{deck?.title}</CardTitle>
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                      <Filter className="h-4 w-4 text-muted-foreground" />
+              <CardHeader className="pb-2 sm:pb-3 px-4 sm:px-6">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-base sm:text-xl truncate">{deck?.title}</CardTitle>
+                  <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      <Filter className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
                       <Select value={minUpvotes.toString()} onValueChange={handleMinUpvotesChange}>
-                        <SelectTrigger className="w-[140px]">
+                        <SelectTrigger className="w-[100px] sm:w-[140px] text-xs sm:text-sm h-8">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
