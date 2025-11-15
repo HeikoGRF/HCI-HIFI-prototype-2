@@ -64,6 +64,41 @@ const Study = () => {
 
   useEffect(() => {
     loadStudySession();
+
+    // Subscribe to real-time flashcard changes (vote counts)
+    const channel = supabase
+      .channel('study-flashcard-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'flashcards'
+        },
+        (payload) => {
+          const updatedCard = payload.new as Flashcard;
+          // Update the flashcard in state with new vote counts
+          setFlashcards((prev) =>
+            prev.map((card) =>
+              card.id === updatedCard.id
+                ? { ...card, upvotes: updatedCard.upvotes, downvotes: updatedCard.downvotes }
+                : card
+            )
+          );
+          setAllFlashcards((prev) =>
+            prev.map((card) =>
+              card.id === updatedCard.id
+                ? { ...card, upvotes: updatedCard.upvotes, downvotes: updatedCard.downvotes }
+                : card
+            )
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [deckId, subtopicId]);
 
   const filterFlashcards = (cards: Flashcard[], threshold: number) => {
@@ -169,6 +204,7 @@ const Study = () => {
       });
 
       setFlashcards(sortedCards);
+      setAllFlashcards(sortedCards);
 
       // Create study session
       const { data: session, error: sessionError } = await supabase

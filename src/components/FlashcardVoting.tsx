@@ -124,42 +124,17 @@ export default function FlashcardVoting({ flashcardId, upvotes, downvotes }: Fla
           .eq("user_id", user.id)
           .eq("flashcard_id", flashcardId);
 
-        // Update flashcard counts
-        if (userVote === "upvote") {
-          await supabase
-            .from("flashcards")
-            .update({ upvotes: Math.max((currentUpvotes || 0) - 1, 0) })
-            .eq("id", flashcardId);
-        } else {
-          await supabase
-            .from("flashcards")
-            .update({ downvotes: Math.max((currentDownvotes || 0) - 1, 0) })
-            .eq("id", flashcardId);
-        }
-
-        // If clicking same vote, just remove it
+        // If clicking same vote, just remove it (trigger will update counts)
         if (userVote === voteType) {
           return;
         }
       }
 
-      // Add new vote
+      // Add new vote (trigger will update counts automatically)
       await supabase
         .from("flashcard_votes")
         .insert({ user_id: user.id, flashcard_id: flashcardId, vote_type: voteType });
 
-      // Update flashcard counts
-      if (voteType === "upvote") {
-        await supabase
-          .from("flashcards")
-          .update({ upvotes: (currentUpvotes || 0) + 1 })
-          .eq("id", flashcardId);
-      } else {
-        await supabase
-          .from("flashcards")
-          .update({ downvotes: (currentDownvotes || 0) + 1 })
-          .eq("id", flashcardId);
-      }
     } catch (error: any) {
       toast({
         title: "Error voting",
