@@ -324,27 +324,17 @@ const DeckDetails = () => {
       if (!user) return;
 
       if (isLiked) {
-        const { error } = await supabase
+        await supabase
           .from("deck_likes")
           .delete()
           .eq("user_id", user.id)
           .eq("deck_id", deckId);
-
-        if (!error) {
-          setIsLiked(false);
-          setLikesCount(prev => prev - 1);
-          toast({ title: "Removed like" });
-        }
+        // Real-time subscription will handle state updates
       } else {
-        const { error } = await supabase
+        await supabase
           .from("deck_likes")
           .insert({ user_id: user.id, deck_id: deckId });
-
-        if (!error) {
-          setIsLiked(true);
-          setLikesCount(prev => prev + 1);
-          toast({ title: "Liked deck!" });
-        }
+        // Real-time subscription will handle state updates
       }
     } catch (error: any) {
       toast({

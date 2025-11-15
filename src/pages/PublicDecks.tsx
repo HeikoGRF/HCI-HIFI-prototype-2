@@ -159,37 +159,17 @@ export default function PublicDecks() {
     const isLiked = likedDeckIds.has(deckId);
 
     if (isLiked) {
-      const { error } = await supabase
+      await supabase
         .from("deck_likes")
         .delete()
         .eq("user_id", user.id)
         .eq("deck_id", deckId);
-
-      if (!error) {
-        setLikedDeckIds((prev) => {
-          const next = new Set(prev);
-          next.delete(deckId);
-          return next;
-        });
-        setPublicDecks((prev) =>
-          prev.map((d) =>
-            d.id === deckId ? { ...d, likes_count: (d.likes_count || 1) - 1 } : d
-          )
-        );
-      }
+      // Real-time subscription will handle state updates
     } else {
-      const { error } = await supabase
+      await supabase
         .from("deck_likes")
         .insert({ user_id: user.id, deck_id: deckId });
-
-      if (!error) {
-        setLikedDeckIds((prev) => new Set(prev).add(deckId));
-        setPublicDecks((prev) =>
-          prev.map((d) =>
-            d.id === deckId ? { ...d, likes_count: (d.likes_count || 0) + 1 } : d
-          )
-        );
-      }
+      // Real-time subscription will handle state updates
     }
   };
 
