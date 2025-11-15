@@ -17,10 +17,79 @@ export default function FlashcardVoting({ flashcardId, upvotes, downvotes }: Fla
   const [currentUpvotes, setCurrentUpvotes] = useState(upvotes);
   const [currentDownvotes, setCurrentDownvotes] = useState(downvotes);
 
+  const netScore = currentUpvotes - currentDownvotes;
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
     loadUserVote();
+
+    // Subscribe to real-time vote changes for this flashcard
+    const channel = supabase
+      .channel(`flashcard-votes-${flashcardId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'flashcard_votes',
+          filter: `flashcard_id=eq.${flashcardId}`
+        },
+        async (payload) => {
+          const { data: { user: currentUser } } = await supabase.auth.getUser();
+          
+          if (payload.eventType === 'INSERT') {
+            const newVote = payload.new as { flashcard_id: string; user_id: string; vote_type: string };
+            if (newVote.vote_type === 'upvote') {
+              setCurrentUpvotes((prev) => prev + 1);
+            } else {
+              setCurrentDownvotes((prev) => prev + 1);
+            }
+            if (currentUser && newVote.user_id === currentUser.id) {
+              setUserVote(newVote.vote_type as "upvote" | "downvote");
+            }
+          } else if (payload.eventType === 'DELETE') {
+            const deletedVote = payload.old as { flashcard_id: string; user_id: string; vote_type: string };
+            if (deletedVote.vote_type === 'upvote') {
+              setCurrentUpvotes((prev) => Math.max(prev - 1, 0));
+            } else {
+              setCurrentDownvotes((prev) => Math.max(prev - 1, 0));
+            }
+            if (currentUser && deletedVote.user_id === currentUser.id) {
+              setUserVote(null);
+            }
+          } else if (payload.eventType === 'UPDATE') {
+            const updatedVote = payload.new as { flashcard_id: string; user_id: string; vote_type: string };
+            const oldVote = payload.old as { flashcard_id: string; user_id: string; vote_type: string };
+            
+            if (oldVote.vote_type === 'upvote') {
+              setCurrentUpvotes((prev) => Math.max(prev - 1, 0));
+            } else {
+              setCurrentDownvotes((prev) => Math.max(prev - 1, 0));
+            }
+            
+            if (updatedVote.vote_type === 'upvote') {
+              setCurrentUpvotes((prev) => prev + 1);
+            } else {
+              setCurrentDownvotes((prev) => prev + 1);
+            }
+            
+            if (currentUser && updatedVote.user_id === currentUser.id) {
+              setUserVote(updatedVote.vote_type as "upvote" | "downvote");
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [flashcardId]);
+
+  useEffect(() => {
+    setCurrentUpvotes(upvotes);
+    setCurrentDownvotes(downvotes);
+  }, [upvotes, downvotes]);
 
   const loadUserVote = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -46,76 +115,84 @@ export default function FlashcardVoting({ flashcardId, upvotes, downvotes }: Fla
       return;
     }
 
-    // Remove previous vote if exists
-    if (userVote) {
+    try {
+      // Remove previous vote if exists
+      if (userVote) {
+        await supabase
+          .from("flashcard_votes")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("flashcard_id", flashcardId);
+
+        // Update flashcard counts
+        if (userVote === "upvote") {
+          await supabase
+            .from("flashcards")
+            .update({ upvotes: Math.max((currentUpvotes || 0) - 1, 0) })
+            .eq("id", flashcardId);
+        } else {
+          await supabase
+            .from("flashcards")
+            .update({ downvotes: Math.max((currentDownvotes || 0) - 1, 0) })
+            .eq("id", flashcardId);
+        }
+
+        // If clicking same vote, just remove it
+        if (userVote === voteType) {
+          return;
+        }
+      }
+
+      // Add new vote
       await supabase
         .from("flashcard_votes")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("flashcard_id", flashcardId);
+        .insert({ user_id: user.id, flashcard_id: flashcardId, vote_type: voteType });
 
-      // Update counts
-      if (userVote === "upvote") {
-        await supabase
-          .from("flashcards")
-          .update({ upvotes: currentUpvotes - 1 })
-          .eq("id", flashcardId);
-        setCurrentUpvotes(currentUpvotes - 1);
-      } else {
-        await supabase
-          .from("flashcards")
-          .update({ downvotes: currentDownvotes - 1 })
-          .eq("id", flashcardId);
-        setCurrentDownvotes(currentDownvotes - 1);
-      }
-    }
-
-    // If clicking same vote, just remove it
-    if (userVote === voteType) {
-      setUserVote(null);
-      return;
-    }
-
-    // Add new vote
-    const { error } = await supabase
-      .from("flashcard_votes")
-      .insert({ user_id: user.id, flashcard_id: flashcardId, vote_type: voteType });
-
-    if (!error) {
+      // Update flashcard counts
       if (voteType === "upvote") {
         await supabase
           .from("flashcards")
-          .update({ upvotes: currentUpvotes + 1 })
+          .update({ upvotes: (currentUpvotes || 0) + 1 })
           .eq("id", flashcardId);
-        setCurrentUpvotes(currentUpvotes + 1);
       } else {
         await supabase
           .from("flashcards")
-          .update({ downvotes: currentDownvotes + 1 })
+          .update({ downvotes: (currentDownvotes || 0) + 1 })
           .eq("id", flashcardId);
-        setCurrentDownvotes(currentDownvotes + 1);
       }
-      setUserVote(voteType);
+    } catch (error: any) {
+      toast({
+        title: "Error voting",
+        description: error.message,
+        variant: "destructive",
+      });
     }
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-3">
       <Button
         variant={userVote === "upvote" ? "default" : "outline"}
         size="sm"
         onClick={() => handleVote("upvote")}
+        className="gap-1"
       >
-        <ThumbsUp className="h-4 w-4 mr-1" />
-        {currentUpvotes}
+        <ThumbsUp className="h-4 w-4" />
       </Button>
+      
+      <div className="flex items-center gap-1 min-w-[3rem] justify-center">
+        <span className={`text-lg font-semibold ${netScore > 0 ? 'text-success' : netScore < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+          {netScore > 0 ? '+' : ''}{netScore}
+        </span>
+      </div>
+
       <Button
         variant={userVote === "downvote" ? "default" : "outline"}
         size="sm"
         onClick={() => handleVote("downvote")}
+        className="gap-1"
       >
-        <ThumbsDown className="h-4 w-4 mr-1" />
-        {currentDownvotes}
+        <ThumbsDown className="h-4 w-4" />
       </Button>
     </div>
   );

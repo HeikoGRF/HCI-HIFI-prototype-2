@@ -187,7 +187,8 @@ export default function PublicDecks() {
     (deck) =>
       deck.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       deck.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      deck.subject?.toLowerCase().includes(searchQuery.toLowerCase())
+      deck.subject?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      deck.school_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -203,7 +204,7 @@ export default function PublicDecks() {
         <div className="mb-6 relative">
           <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
           <Input
-            placeholder="Search decks by title, subject, or description..."
+            placeholder="Search decks by title, subject, university, or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10"
@@ -212,6 +213,14 @@ export default function PublicDecks() {
 
         {loading ? (
           <div className="text-center py-12">Loading...</div>
+        ) : filteredDecks.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">
+              {searchQuery 
+                ? `No decks found matching "${searchQuery}"`
+                : "No public decks available"}
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredDecks.map((deck) => (
@@ -225,6 +234,9 @@ export default function PublicDecks() {
                     <h3 className="font-semibold text-lg mb-1">{deck.title}</h3>
                     <p className="text-sm text-muted-foreground mb-2">
                       by {deck.profiles?.username || "Anonymous"}
+                      {deck.school_name && (
+                        <span className="text-xs ml-1">• {deck.school_name}</span>
+                      )}
                     </p>
                     <div className="flex gap-2 items-center flex-wrap">
                       {deck.subject && (
