@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, BookOpen, Edit, Play, Target, TrendingUp, Calendar, Clock } from "lucide-react";
+import { ArrowLeft, BookOpen, Edit, Play, Target, TrendingUp, Calendar, Clock, Settings } from "lucide-react";
 import { StudyPlanDialog } from "@/components/StudyPlanDialog";
 import { calculateStudyPlanRecommendation } from "@/utils/studyPlanCalculator";
 import DeckRoadmap from "@/components/DeckRoadmap";
 import QuickAddFlashcard from "@/components/QuickAddFlashcard";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface Subtopic {
   id: string;
@@ -32,6 +34,10 @@ const DeckDetails = () => {
   const [planRecommendation, setPlanRecommendation] = useState<any>(null);
   const [showPlanDialog, setShowPlanDialog] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const [pomodoroWorkMinutes, setPomodoroWorkMinutes] = useState<number>(() => {
+    const saved = localStorage.getItem(`pomodoro_work_${deckId}`);
+    return saved ? parseInt(saved) : 25;
+  });
 
   useEffect(() => {
     loadDeckDetails();
@@ -197,6 +203,13 @@ const DeckDetails = () => {
     loadStudyPlan();
   };
 
+  const handlePomodoroChange = (minutes: number) => {
+    if (minutes >= 5 && minutes <= 60) {
+      setPomodoroWorkMinutes(minutes);
+      localStorage.setItem(`pomodoro_work_${deckId}`, minutes.toString());
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -281,6 +294,43 @@ const DeckDetails = () => {
                 <span className="font-medium">{overallProgress}%</span>
               </div>
               <Progress value={overallProgress} className="h-3" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Pomodoro Settings */}
+        <Card className="shadow-card mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Clock className="h-5 w-5 text-primary" />
+              Focus Timer Settings
+            </CardTitle>
+            <CardDescription>
+              Adjust your Pomodoro session length for study sessions
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-4">
+              <div className="flex-1 max-w-xs">
+                <Label htmlFor="pomodoro-duration" className="text-sm mb-2 block">
+                  Session Duration (minutes)
+                </Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="pomodoro-duration"
+                    type="number"
+                    min="5"
+                    max="60"
+                    value={pomodoroWorkMinutes}
+                    onChange={(e) => handlePomodoroChange(parseInt(e.target.value) || 25)}
+                    className="w-24"
+                  />
+                  <span className="text-sm text-muted-foreground">minutes</span>
+                </div>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                The timer will start automatically when you begin studying and help you stay focused.
+              </div>
             </div>
           </CardContent>
         </Card>
