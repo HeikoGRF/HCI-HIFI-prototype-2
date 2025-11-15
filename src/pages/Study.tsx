@@ -493,9 +493,9 @@ const Study = () => {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="0">All Cards</SelectItem>
-                          <SelectItem value="1">Net &gt;= 1</SelectItem>
-                          <SelectItem value="5">Net &gt;= 5</SelectItem>
-                          <SelectItem value="10">Net &gt;= 10</SelectItem>
+                          <SelectItem value="1">1+ Upvotes</SelectItem>
+                          <SelectItem value="5">5+ Upvotes</SelectItem>
+                          <SelectItem value="10">10+ Upvotes</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
