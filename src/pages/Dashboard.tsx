@@ -302,7 +302,10 @@ const Dashboard = () => {
                 <Card
                   key={deck.id}
                   className="shadow-card hover:shadow-elevated transition-all cursor-pointer group border-2 hover:border-primary/50"
-                  onClick={() => navigate(`/deck/${deck.id}`)}
+                  onClick={() => {
+                    sessionStorage.setItem("deckDetailsReferrer", "/dashboard");
+                    navigate(`/deck/${deck.id}`);
+                  }}
                 >
                   <CardHeader>
                     <div className="flex items-start justify-between gap-4">
@@ -363,7 +366,10 @@ const Dashboard = () => {
                 <Card
                   key={deck.id}
                   className="shadow-card hover:shadow-elevated transition-all cursor-pointer group border-2 hover:border-accent/50"
-                  onClick={() => navigate(`/deck/${deck.id}`)}
+                  onClick={() => {
+                    sessionStorage.setItem("deckDetailsReferrer", "/dashboard");
+                    navigate(`/deck/${deck.id}`);
+                  }}
                 >
                   <CardHeader>
                     <div className="flex items-start justify-between gap-4">
