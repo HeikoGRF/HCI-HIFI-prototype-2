@@ -454,7 +454,7 @@ const DeckDetails = () => {
         )}
 
         {/* Friend Progress Roadmap */}
-        {deck?.is_public && subtopics.length > 0 && (
+        {subtopics.length > 0 && (
           <div className="mb-6">
             <DeckRoadmap 
               deckId={deckId!} 
