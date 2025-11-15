@@ -66,17 +66,24 @@ export default function DeckRoadmap({ deckId, subtopics }: DeckRoadmapProps) {
   const loadRoadmapData = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        console.log("DeckRoadmap: No user found");
+        return;
+      }
       setCurrentUser(user);
+      console.log("DeckRoadmap: Current user:", user.id);
 
       // Get accepted friends
-      const { data: friendships } = await supabase
+      const { data: friendships, error: friendshipsError } = await supabase
         .from("friendships")
         .select("requester_id, addressee_id")
         .eq("status", "accepted")
         .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
 
+      console.log("DeckRoadmap: Friendships:", friendships, "Error:", friendshipsError);
+
       if (!friendships || friendships.length === 0) {
+        console.log("DeckRoadmap: No friendships found");
         setLoading(false);
         return;
       }
@@ -86,6 +93,8 @@ export default function DeckRoadmap({ deckId, subtopics }: DeckRoadmapProps) {
         f.requester_id === user.id ? f.addressee_id : f.requester_id
       );
 
+      console.log("DeckRoadmap: Friend IDs:", friendIds);
+
       // Add current user to the list
       const allUserIds = [user.id, ...friendIds];
 
@@ -94,8 +103,14 @@ export default function DeckRoadmap({ deckId, subtopics }: DeckRoadmapProps) {
         allUserIds.map(userId => loadUserProgress(userId))
       );
 
-      setFriendsProgress(progressData.filter(p => p !== null) as FriendProgress[]);
+      console.log("DeckRoadmap: Loaded progress data:", progressData);
+
+      const filtered = progressData.filter(p => p !== null) as FriendProgress[];
+      console.log("DeckRoadmap: Filtered progress:", filtered);
+      
+      setFriendsProgress(filtered);
     } catch (error: any) {
+      console.error("DeckRoadmap: Error loading roadmap:", error);
       toast({
         title: "Error loading roadmap",
         description: error.message,
@@ -108,21 +123,30 @@ export default function DeckRoadmap({ deckId, subtopics }: DeckRoadmapProps) {
 
   const loadUserProgress = async (userId: string): Promise<FriendProgress | null> => {
     try {
+      console.log("DeckRoadmap: Loading progress for user:", userId);
+      
       // Get user profile
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("username, avatar_url")
         .eq("id", userId)
         .single();
 
+      console.log("DeckRoadmap: Profile data:", profile, "Error:", profileError);
+
       // Get user stats
-      const { data: stats } = await supabase
+      const { data: stats, error: statsError } = await supabase
         .from("user_stats")
         .select("total_xp, level")
         .eq("user_id", userId)
         .single();
 
-      if (!profile) return null;
+      console.log("DeckRoadmap: Stats data:", stats, "Error:", statsError);
+
+      if (!profile) {
+        console.log("DeckRoadmap: No profile found for user:", userId);
+        return null;
+      }
 
       // Calculate progress for each subtopic
       const subtopicProgressMap = new Map<string, SubtopicProgress>();
