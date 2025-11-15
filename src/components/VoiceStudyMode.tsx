@@ -18,6 +18,7 @@ const VoiceStudyMode = ({ deckTitle, flashcards }: VoiceStudyModeProps) => {
   const wsRef = useRef<WebSocket | null>(null);
   const recorderRef = useRef<AudioRecorder | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const currentResponseIdRef = useRef<string | null>(null);
 
   const startVoiceSession = async () => {
     setIsConnecting(true);
@@ -28,18 +29,19 @@ const VoiceStudyMode = ({ deckTitle, flashcards }: VoiceStudyModeProps) => {
       // Create audio context
       audioContextRef.current = new AudioContext({ sampleRate: 24000 });
 
-      // Build instructions for AI
-      const instructions = `You are a helpful AI tutor helping a student study the "${deckTitle}" flashcard deck. 
-      
-The deck contains these flashcards:
-${flashcards.map((card, i) => `${i + 1}. Q: ${card.question}\n   A: ${card.answer}`).join('\n')}
+      // Build instructions for AI - optimized for cost
+      const instructions = `You are a concise AI tutor for "${deckTitle}". 
 
-Your role:
-- Quiz the student on these flashcards randomly
-- Evaluate their answers using semantic understanding (they don't need exact wording)
-- Provide encouragement and hints if they struggle
-- Keep the conversation natural and encouraging
-- After they answer, tell them if they're correct and provide the full answer for reference`;
+Flashcards (${flashcards.length} total):
+${flashcards.slice(0, 5).map((card, i) => `${i + 1}. Q: ${card.question}\n   A: ${card.answer}`).join('\n')}
+${flashcards.length > 5 ? `... and ${flashcards.length - 5} more cards` : ''}
+
+Rules:
+- Ask ONE question at a time
+- Give SHORT responses (max 2 sentences)
+- Say "Correct!" or "Not quite" then move on
+- Keep it conversational and brief
+- Don't repeat yourself`;
 
       // Connect to voice endpoint
       const wsUrl = `wss://igrpkbrhnqtnsqadozek.functions.supabase.co/realtime-voice?instructions=${encodeURIComponent(instructions)}`;
@@ -72,6 +74,22 @@ Your role:
       wsRef.current.onmessage = async (event) => {
         try {
           const data = JSON.parse(event.data);
+          
+          // Track response IDs to enable cancellation
+          if (data.type === 'response.created') {
+            currentResponseIdRef.current = data.response?.id;
+          } else if (data.type === 'response.done') {
+            currentResponseIdRef.current = null;
+          }
+          
+          // Cancel ongoing response when user starts speaking
+          if (data.type === 'input_audio_buffer.speech_started' && currentResponseIdRef.current) {
+            console.log('User interrupted, cancelling current response');
+            wsRef.current?.send(JSON.stringify({
+              type: 'response.cancel'
+            }));
+            currentResponseIdRef.current = null;
+          }
           
           if (data.type === 'response.audio.delta' && audioContextRef.current) {
             const binaryString = atob(data.delta);
