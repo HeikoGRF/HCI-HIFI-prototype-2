@@ -49,6 +49,7 @@ serve(async (req) => {
               modalities: ["text", "audio"],
               instructions: instructions,
               voice: "alloy",
+              voice_speed: 1.2,
               input_audio_format: "pcm16",
               output_audio_format: "pcm16",
               input_audio_transcription: {
@@ -61,7 +62,7 @@ serve(async (req) => {
                 silence_duration_ms: 1200
               },
               temperature: 0.7,
-              max_response_output_tokens: 300
+              max_response_output_tokens: 750
             }
           }));
         }

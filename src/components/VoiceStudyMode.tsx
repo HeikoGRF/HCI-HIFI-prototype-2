@@ -29,18 +29,18 @@ const VoiceStudyMode = ({ deckTitle, flashcards }: VoiceStudyModeProps) => {
       // Create audio context
       audioContextRef.current = new AudioContext({ sampleRate: 24000 });
 
-      // Build instructions for AI - optimized for cost
-      const instructions = `You are a brief AI tutor for "${deckTitle}". Start by asking the first question immediately.
+      // Build instructions for AI
+      const instructions = `You are an AI tutor for "${deckTitle}". Start by asking the first question immediately.
 
 Flashcards (${flashcards.length} total):
-${flashcards.slice(0, 5).map((card, i) => `${i + 1}. Q: ${card.question}`).join('\n')}
-${flashcards.length > 5 ? `(${flashcards.length - 5} more cards)` : ''}
+${flashcards.map((card, i) => `${i + 1}. Q: ${card.question}\n   A: ${card.answer}`).join('\n\n')}
 
-CRITICAL RULES:
+RULES:
 1. START: Ask the first flashcard question immediately
-2. RESPONSES: Max 1-2 sentences. Say "Right!" or "No, it's..." then ask next question
-3. NO repetition or explanations unless asked
-4. If interrupted, respond to the latest question only`;
+2. Check answers against the provided answer for each question
+3. If correct, say "Correct!" and briefly explain why, then ask next question
+4. If wrong, explain the right answer using the provided answer text, then move to next question
+5. If interrupted, respond to the latest question only`;
 
       // Connect to voice endpoint
       const wsUrl = `wss://igrpkbrhnqtnsqadozek.functions.supabase.co/realtime-voice?instructions=${encodeURIComponent(instructions)}`;
