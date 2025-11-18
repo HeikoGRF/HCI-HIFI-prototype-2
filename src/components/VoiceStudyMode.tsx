@@ -30,18 +30,17 @@ const VoiceStudyMode = ({ deckTitle, flashcards }: VoiceStudyModeProps) => {
       audioContextRef.current = new AudioContext({ sampleRate: 24000 });
 
       // Build instructions for AI - optimized for cost
-      const instructions = `You are a concise AI tutor for "${deckTitle}". 
+      const instructions = `You are a brief AI tutor for "${deckTitle}". Start by asking the first question immediately.
 
 Flashcards (${flashcards.length} total):
-${flashcards.slice(0, 5).map((card, i) => `${i + 1}. Q: ${card.question}\n   A: ${card.answer}`).join('\n')}
-${flashcards.length > 5 ? `... and ${flashcards.length - 5} more cards` : ''}
+${flashcards.slice(0, 5).map((card, i) => `${i + 1}. Q: ${card.question}`).join('\n')}
+${flashcards.length > 5 ? `(${flashcards.length - 5} more cards)` : ''}
 
-Rules:
-- Ask ONE question at a time
-- Give SHORT responses (max 2 sentences)
-- Say "Correct!" or "Not quite" then move on
-- Keep it conversational and brief
-- Don't repeat yourself`;
+CRITICAL RULES:
+1. START: Ask the first flashcard question immediately
+2. RESPONSES: Max 1-2 sentences. Say "Right!" or "No, it's..." then ask next question
+3. NO repetition or explanations unless asked
+4. If interrupted, respond to the latest question only`;
 
       // Connect to voice endpoint
       const wsUrl = `wss://igrpkbrhnqtnsqadozek.functions.supabase.co/realtime-voice?instructions=${encodeURIComponent(instructions)}`;

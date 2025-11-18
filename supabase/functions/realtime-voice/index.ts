@@ -17,7 +17,7 @@ serve(async (req) => {
   socket.onopen = async () => {
     console.log("Client connected");
     
-    const instructions = url.searchParams.get("instructions") || "You are a helpful AI tutor helping a student study flashcards. Ask them questions from the flashcard deck and evaluate their answers. Be encouraging and provide hints if they struggle.";
+    const instructions = url.searchParams.get("instructions") || "You are a helpful AI tutor. Ask questions and provide feedback.";
     
     // Connect to OpenAI Realtime API
     // Note: WebSocket in Deno doesn't support custom headers, so we pass auth via URL
@@ -56,12 +56,12 @@ serve(async (req) => {
               },
               turn_detection: {
                 type: "server_vad",
-                threshold: 0.5,
+                threshold: 0.6,
                 prefix_padding_ms: 300,
-                silence_duration_ms: 800
+                silence_duration_ms: 1200
               },
               temperature: 0.7,
-              max_response_output_tokens: 150
+              max_response_output_tokens: 100
             }
           }));
         }
