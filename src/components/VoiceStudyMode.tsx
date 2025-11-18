@@ -42,14 +42,28 @@ RULES:
 4. If wrong, explain the right answer using the provided answer text, then move to next question
 5. If interrupted, respond to the latest question only`;
 
-      // Connect to voice endpoint
-      const wsUrl = `wss://igrpkbrhnqtnsqadozek.functions.supabase.co/realtime-voice?instructions=${encodeURIComponent(instructions)}`;
+      // Connect to voice endpoint with basic instructions
+      const wsUrl = `wss://igrpkbrhnqtnsqadozek.functions.supabase.co/realtime-voice?instructions=You are an AI tutor. Wait for flashcard data.`;
       
-      console.log('Connecting to voice endpoint:', wsUrl);
+      console.log('Connecting to voice endpoint');
       wsRef.current = new WebSocket(wsUrl);
 
       wsRef.current.onopen = async () => {
         console.log('Connected to voice AI');
+        
+        // Send full instructions with flashcards via WebSocket
+        setTimeout(() => {
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            console.log('Sending flashcard data to AI');
+            wsRef.current.send(JSON.stringify({
+              type: 'session.update',
+              session: {
+                instructions: instructions
+              }
+            }));
+          }
+        }, 500);
+        
         setIsConnected(true);
         setIsConnecting(false);
 
