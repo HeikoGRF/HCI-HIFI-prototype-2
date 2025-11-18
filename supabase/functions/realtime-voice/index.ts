@@ -61,7 +61,7 @@ serve(async (req) => {
                 silence_duration_ms: 1200
               },
               temperature: 0.7,
-              max_response_output_tokens: 100
+              max_response_output_tokens: 300
             }
           }));
         }
