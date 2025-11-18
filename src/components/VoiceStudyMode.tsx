@@ -29,42 +29,33 @@ const VoiceStudyMode = ({ deckTitle, flashcards }: VoiceStudyModeProps) => {
       // Create audio context
       audioContextRef.current = new AudioContext({ sampleRate: 24000 });
 
-      // Build instructions for AI
-      const instructions = `You are an AI tutor for "${deckTitle}". Start by asking the first question immediately.
+      // Build clear, direct instructions for AI
+      const instructions = `You are an AI tutor for the deck "${deckTitle}".
 
-Flashcards (${flashcards.length} total):
-${flashcards.map((card, i) => `${i + 1}. Q: ${card.question}\n   A: ${card.answer}`).join('\n\n')}
+YOUR TASK: Ask the student questions from these flashcards ONE BY ONE:
 
-RULES:
-1. START: Ask the first flashcard question immediately
-2. Check answers against the provided answer for each question
-3. If correct, say "Correct!" and briefly explain why, then ask next question
-4. If wrong, explain the right answer using the provided answer text, then move to next question
-5. If interrupted, respond to the latest question only`;
+${flashcards.map((card, i) => `CARD ${i + 1}:
+Question: ${card.question}
+Correct Answer: ${card.answer}`).join('\n\n')}
 
-      // Connect to voice endpoint with basic instructions
-      const wsUrl = `wss://igrpkbrhnqtnsqadozek.functions.supabase.co/realtime-voice?instructions=You are an AI tutor. Wait for flashcard data.`;
+EXACTLY FOLLOW THESE STEPS:
+1. Start immediately by reading Card 1's question to the student
+2. Listen to their answer
+3. Compare it to the correct answer provided above
+4. Tell them if they're right or wrong, and explain the correct answer
+5. Answer any follow-up questions they have about that card
+6. Move to the next card and repeat
+
+Be helpful, clear, and patient. Let the student ask questions anytime.`;
+
+      // Connect to voice endpoint with minimal instructions
+      const wsUrl = `wss://igrpkbrhnqtnsqadozek.functions.supabase.co/realtime-voice?instructions=Wait for instructions`;
       
       console.log('Connecting to voice endpoint');
       wsRef.current = new WebSocket(wsUrl);
 
       wsRef.current.onopen = async () => {
-        console.log('Connected to voice AI');
-        
-        // Send full instructions with flashcards via WebSocket
-        setTimeout(() => {
-          if (wsRef.current?.readyState === WebSocket.OPEN) {
-            console.log('Sending flashcard data to AI');
-            wsRef.current.send(JSON.stringify({
-              type: 'session.update',
-              session: {
-                instructions: instructions
-              }
-            }));
-          }
-        }, 500);
-        
-        setIsConnected(true);
+        console.log('Connected to voice AI, waiting for session.created');
         setIsConnecting(false);
 
         // Start recording
@@ -87,6 +78,18 @@ RULES:
       wsRef.current.onmessage = async (event) => {
         try {
           const data = JSON.parse(event.data);
+          
+          // When OpenAI session is created, send our full instructions
+          if (data.type === 'session.created') {
+            console.log('Session created, sending full flashcard instructions');
+            setIsConnected(true);
+            wsRef.current?.send(JSON.stringify({
+              type: 'session.update',
+              session: {
+                instructions: instructions
+              }
+            }));
+          }
           
           // Track response IDs to enable cancellation
           if (data.type === 'response.created') {
