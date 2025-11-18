@@ -49,7 +49,7 @@ serve(async (req) => {
               modalities: ["text", "audio"],
               instructions: instructions,
               voice: "alloy",
-              voice_speed: 1.5,
+              voice_speed: 1.7,
               input_audio_format: "pcm16",
               output_audio_format: "pcm16",
               input_audio_transcription: {
