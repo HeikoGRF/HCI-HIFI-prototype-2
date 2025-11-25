@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
@@ -49,7 +50,7 @@ const AIFlashcardGenerator = ({ onFlashcardsGenerated, subject }: AIFlashcardGen
 
     try {
       let pdfContent = "";
-      
+
       if (mode === 'pdf' && pdfFile) {
         // Read PDF content
         const reader = new FileReader();
@@ -58,7 +59,7 @@ const AIFlashcardGenerator = ({ onFlashcardsGenerated, subject }: AIFlashcardGen
           reader.readAsDataURL(pdfFile);
         });
         const base64 = await base64Promise;
-        
+
         // Simple extraction - in production, you'd use a PDF parser
         // For now, we'll just tell the AI it's a PDF and let it handle it
         pdfContent = `PDF document: ${pdfFile.name}`;
@@ -95,9 +96,9 @@ const AIFlashcardGenerator = ({ onFlashcardsGenerated, subject }: AIFlashcardGen
 
     } catch (error: any) {
       console.error('Error generating flashcards:', error);
-      
+
       let errorMessage = "Failed to generate flashcards. Please try again.";
-      
+
       if (error.message?.includes('Rate limit')) {
         errorMessage = "Too many requests. Please wait a moment and try again.";
       } else if (error.message?.includes('credits')) {
@@ -151,15 +152,19 @@ const AIFlashcardGenerator = ({ onFlashcardsGenerated, subject }: AIFlashcardGen
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="content-count">Number of flashcards</Label>
-              <Input
+              <div className="flex justify-between">
+                <Label htmlFor="content-count">Number of flashcards</Label>
+                <span className="text-sm text-muted-foreground">{count}</span>
+              </div>
+              <Slider
                 id="content-count"
-                type="number"
                 min={1}
                 max={30}
-                value={count}
-                onChange={(e) => setCount(parseInt(e.target.value) || 10)}
+                step={1}
+                value={[count]}
+                onValueChange={(vals) => setCount(vals[0])}
                 disabled={isGenerating}
+                className="py-4"
               />
             </div>
 
@@ -203,15 +208,19 @@ const AIFlashcardGenerator = ({ onFlashcardsGenerated, subject }: AIFlashcardGen
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pdf-count">Number of flashcards</Label>
-              <Input
+              <div className="flex justify-between">
+                <Label htmlFor="pdf-count">Number of flashcards</Label>
+                <span className="text-sm text-muted-foreground">{count}</span>
+              </div>
+              <Slider
                 id="pdf-count"
-                type="number"
                 min={1}
                 max={30}
-                value={count}
-                onChange={(e) => setCount(parseInt(e.target.value) || 10)}
+                step={1}
+                value={[count]}
+                onValueChange={(vals) => setCount(vals[0])}
                 disabled={isGenerating}
+                className="py-4"
               />
             </div>
 

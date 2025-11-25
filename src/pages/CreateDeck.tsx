@@ -8,8 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, X } from "lucide-react";
+import { ArrowLeft, Plus, X, Globe, Lock } from "lucide-react";
 import AIFlashcardGenerator from "@/components/AIFlashcardGenerator";
+import { cn } from "@/lib/utils";
 
 interface Flashcard {
   question: string;
@@ -182,23 +183,40 @@ const CreateDeck = () => {
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-4 rounded-lg border">
-                  <div className="space-y-1">
-                    <Label htmlFor="public">Make Public</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Allow others to view and contribute to this deck
-                    </p>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div
+                      className={cn(
+                        "cursor-pointer rounded-lg border-2 p-4 hover:bg-accent/5 transition-all",
+                        !isPublic ? "border-primary bg-primary/5" : "border-muted"
+                      )}
+                      onClick={() => setIsPublic(false)}
+                    >
+                      <div className="flex flex-col items-center gap-2 text-center">
+                        <Lock className={cn("w-8 h-8", !isPublic ? "text-primary" : "text-muted-foreground")} />
+                        <div className="font-semibold">Private Deck</div>
+                        <div className="text-xs text-muted-foreground">Only you can see and study this deck</div>
+                      </div>
+                    </div>
+                    <div
+                      className={cn(
+                        "cursor-pointer rounded-lg border-2 p-4 hover:bg-accent/5 transition-all",
+                        isPublic ? "border-primary bg-primary/5" : "border-muted"
+                      )}
+                      onClick={() => setIsPublic(true)}
+                    >
+                      <div className="flex flex-col items-center gap-2 text-center">
+                        <Globe className={cn("w-8 h-8", isPublic ? "text-primary" : "text-muted-foreground")} />
+                        <div className="font-semibold">Public Deck</div>
+                        <div className="text-xs text-muted-foreground">Share with the community and friends</div>
+                      </div>
+                    </div>
                   </div>
-                  <Switch
-                    id="public"
-                    checked={isPublic}
-                    onCheckedChange={setIsPublic}
-                  />
                 </div>
               </div>
 
               {/* AI Generator */}
-              <AIFlashcardGenerator 
+              <AIFlashcardGenerator
                 onFlashcardsGenerated={addGeneratedFlashcards}
                 subject={subject}
               />

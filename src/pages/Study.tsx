@@ -7,14 +7,16 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Trophy, Zap, Target, Mic, Filter } from "lucide-react";
 import FlashcardDisplay from "@/components/FlashcardDisplay";
-import CompactPomodoroTimer from "@/components/CompactPomodoroTimer";
+import PomodoroTimerFace from "@/components/PomodoroTimerFace";
 import AITutor from "@/components/AITutor";
 import VoiceStudyMode from "@/components/VoiceStudyMode";
-import FlashcardVoting from "@/components/FlashcardVoting";
+import FlashcardRating from "@/components/FlashcardRating";
 import AlternativeSolutions from "@/components/AlternativeSolutions";
 import { calculateNextReview, calculateXP, Difficulty } from "@/utils/spacedRepetition";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface Flashcard {
   id: string;
@@ -39,7 +41,7 @@ const Study = () => {
   const { deckId, subtopicId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
   const [deck, setDeck] = useState<any>(null);
   const [subtopicName, setSubtopicName] = useState<string>("");
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
@@ -139,7 +141,7 @@ const Study = () => {
           .select("name")
           .eq("id", subtopicId)
           .maybeSingle();
-        
+
         if (subtopicData) {
           setSubtopicName(subtopicData.name);
         }
@@ -196,10 +198,10 @@ const Study = () => {
       const sortedCards = cardsWithReviews.sort((a, b) => {
         const reviewA = reviewsData?.find(r => r.flashcard_id === a.id);
         const reviewB = reviewsData?.find(r => r.flashcard_id === b.id);
-        
+
         const dateA = reviewA?.next_review_date ? new Date(reviewA.next_review_date) : new Date(0);
         const dateB = reviewB?.next_review_date ? new Date(reviewB.next_review_date) : new Date(0);
-        
+
         return dateA.getTime() - dateB.getTime();
       });
 
@@ -233,7 +235,7 @@ const Study = () => {
 
   const updateSessionProgress = async (stats: SessionStats) => {
     if (!sessionId) return;
-    
+
     try {
       await supabase
         .from("study_sessions")
@@ -421,7 +423,7 @@ const Study = () => {
             <CardHeader>
               <CardTitle>No Flashcards Available</CardTitle>
               <CardDescription>
-                {minUpvotes > 0 
+                {minUpvotes > 0
                   ? `No flashcards found with net score >= ${minUpvotes}. Try lowering the filter threshold.`
                   : "This subtopic doesn't have any flashcards yet."}
               </CardDescription>
@@ -442,55 +444,60 @@ const Study = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card shadow-card">
-        <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
-          <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(`/deck/${deckId}`)}
-              className="gap-2"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Back to Deck</span>
-              <span className="sm:hidden">Back</span>
-            </Button>
-            {subtopicName && (
-              <div className="text-xs sm:text-sm text-muted-foreground truncate">
+      {/* Header */}
+      <header className="border-b bg-card shadow-sm sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate(`/deck/${deckId}`)}
+                className="gap-2 font-medium"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to Deck
+              </Button>
+              <div className="h-4 w-px bg-border hidden sm:block" />
+              <div className="text-sm text-muted-foreground hidden sm:block">
                 Studying: <span className="font-medium text-foreground">{subtopicName}</span>
               </div>
-            )}
+            </div>
+
+            <PomodoroTimerFace
+              workMinutes={pomodoroWorkMinutes}
+              autoStart={true}
+              compact={true}
+            />
           </div>
         </div>
       </header>
 
-      {/* Compact Pomodoro Timer - Fixed position */}
-      <CompactPomodoroTimer workMinutes={pomodoroWorkMinutes} autoStart={true} />
-      
-      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 max-w-6xl">
-        <Tabs value={studyMode} onValueChange={(v) => setStudyMode(v as 'regular' | 'voice')} className="space-y-4 sm:space-y-6">
-          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
-            <TabsTrigger value="regular" className="text-xs sm:text-sm">Regular Study</TabsTrigger>
-            <TabsTrigger value="voice" className="text-xs sm:text-sm">
-              <Mic className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-              Voice Mode
-            </TabsTrigger>
-          </TabsList>
+      <div className="container mx-auto px-4 py-8 max-w-[1400px]">
+        <Tabs value={studyMode} onValueChange={(v) => setStudyMode(v as 'regular' | 'voice')} className="space-y-8">
+          <div className="flex justify-center">
+            <TabsList className="grid w-full max-w-md grid-cols-2 h-11 rounded-full bg-white shadow-sm border">
+              <TabsTrigger value="regular" className="rounded-full data-[state=active]:bg-secondary/10 data-[state=active]:text-foreground">Regular Study</TabsTrigger>
+              <TabsTrigger value="voice" className="rounded-full data-[state=active]:bg-secondary/10 data-[state=active]:text-foreground">
+                <Mic className="w-4 h-4 mr-2" />
+                Voice Mode
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="regular" className="space-y-0">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-          {/* Main Study Area */}
-          <div className="lg:col-span-2 space-y-4 sm:space-y-6">
-            {/* Progress */}
-            <Card className="shadow-card">
-              <CardHeader className="pb-2 sm:pb-3 px-4 sm:px-6">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-base sm:text-xl truncate">{deck?.title}</CardTitle>
-                  <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-                    <div className="flex items-center gap-1 sm:gap-2">
-                      <Filter className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* Main Study Area (Left Column) */}
+              <div className="lg:col-span-8 space-y-6">
+
+                {/* Card Header Row */}
+                <div className="flex items-center justify-between bg-white px-6 py-4 rounded-xl shadow-sm">
+                  <h2 className="text-xl font-bold text-foreground">{deck?.title}</h2>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <Filter className="h-4 w-4 text-muted-foreground" />
                       <Select value={minUpvotes.toString()} onValueChange={handleMinUpvotesChange}>
-                        <SelectTrigger className="w-[100px] sm:w-[140px] text-xs sm:text-sm h-8">
+                        <SelectTrigger className="w-[130px] h-8 text-sm bg-white border-border/60">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -501,113 +508,122 @@ const Study = () => {
                         </SelectContent>
                       </Select>
                     </div>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-sm font-medium text-muted-foreground bg-secondary/10 px-3 py-1 rounded-full">
                       {currentIndex + 1} / {flashcards.length}
                     </span>
                   </div>
                 </div>
-                <Progress value={progress} className="h-2" />
-              </CardHeader>
-            </Card>
 
-            {/* Flashcard */}
-            <FlashcardDisplay
-              question={currentCard.question}
-              answer={currentCard.answer}
-              isFlipped={isFlipped}
-              onFlip={setIsFlipped}
-            />
-
-            {/* Response Buttons - Directly under flashcard */}
-            <Card className="shadow-card">
-              <CardContent className="pt-4 sm:pt-6 px-3 sm:px-6 pb-4 sm:pb-6">
-                {isFlipped ? (
-                  <>
-                    <p className="text-xs sm:text-sm text-muted-foreground text-center mb-3 sm:mb-4">
-                      How well did you know this?
-                    </p>
-                    <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                      <Button
-                        onClick={() => handleResponse('hard')}
-                        disabled={isCompleting}
-                        variant="outline"
-                        className="h-16 sm:h-20 flex flex-col gap-1 sm:gap-2 border-destructive/50 hover:bg-destructive/10"
-                      >
-                        <span className="text-xl sm:text-2xl">😰</span>
-                        <span className="text-xs sm:text-sm font-semibold">Hard</span>
-                        <span className="text-[10px] sm:text-xs text-muted-foreground hidden sm:inline">Review soon</span>
-                      </Button>
-                      <Button
-                        onClick={() => handleResponse('good')}
-                        disabled={isCompleting}
-                        className="h-16 sm:h-20 flex flex-col gap-1 sm:gap-2"
-                      >
-                        <span className="text-xl sm:text-2xl">😊</span>
-                        <span className="text-xs sm:text-sm font-semibold">Good</span>
-                        <span className="text-[10px] sm:text-xs opacity-90">+10 XP</span>
-                      </Button>
-                      <Button
-                        onClick={() => handleResponse('easy')}
-                        disabled={isCompleting}
-                        variant="outline"
-                        className="h-16 sm:h-20 flex flex-col gap-1 sm:gap-2 border-accent/50 hover:bg-accent/10"
-                      >
-                        <span className="text-xl sm:text-2xl">🎉</span>
-                        <span className="text-xs sm:text-sm font-semibold">Easy</span>
-                        <span className="text-[10px] sm:text-xs text-muted-foreground">+15 XP</span>
-                      </Button>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-xs sm:text-sm text-muted-foreground text-center py-2">
-                    Flip the card to see the answer and rate your knowledge
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Voting */}
-            {isFlipped && (
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <FlashcardVoting
-                    flashcardId={currentCard.id}
-                    upvotes={currentCard.upvotes || 0}
-                    downvotes={currentCard.downvotes || 0}
+                {/* Flashcard */}
+                <div className="space-y-4">
+                  <FlashcardDisplay
+                    question={currentCard.question}
+                    answer={currentCard.answer}
+                    isFlipped={isFlipped}
+                    onFlip={setIsFlipped}
+                    showFlipButton={false}
                   />
-                </CardContent>
-              </Card>
-            )}
 
-            {/* Alternative Solutions */}
-            {isFlipped && (
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <AlternativeSolutions flashcardId={currentCard.id} />
-                </CardContent>
-              </Card>
-            )}
-          </div>
+                  {/* Show Question/Answer Button */}
+                  <div className="flex justify-start">
+                    <Button
+                      onClick={() => setIsFlipped(!isFlipped)}
+                      variant="outline"
+                      className="rounded-full shadow-sm bg-white border-border/60 gap-2 pl-3 pr-4"
+                    >
+                      <div className="bg-primary/10 p-1 rounded-full">
+                        <Target className="w-3 h-3 text-primary" />
+                      </div>
+                      {isFlipped ? 'Show Question' : 'Show Answer'}
+                    </Button>
+                  </div>
+                </div>
 
-            {/* Sidebar */}
-            <div className="space-y-6">
-              {/* AI Tutor - Always available */}
-              <AITutor
-                question={currentCard.question}
-                answer={currentCard.answer}
-              />
-          </div>
-        </div>
-      </TabsContent>
+                {/* Rating Section */}
+                {isFlipped && (
+                  <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
+                    <Card className="border-none shadow-sm bg-white/50 backdrop-blur-sm">
+                      <CardContent className="pt-6 pb-6 px-8">
+                        <p className="text-sm text-muted-foreground text-center mb-6 font-medium">
+                          How well did you know this?
+                        </p>
+                        <div className="grid grid-cols-3 gap-6">
+                          <Button
+                            onClick={() => handleResponse('hard')}
+                            disabled={isCompleting}
+                            variant="outline"
+                            className="h-24 flex flex-col gap-3 border-destructive/20 bg-destructive/5 hover:bg-destructive/10 hover:border-destructive/40 transition-all group"
+                          >
+                            <span className="text-3xl group-hover:scale-110 transition-transform">😰</span>
+                            <div className="flex flex-col items-center">
+                              <span className="text-sm font-bold text-destructive">Hard</span>
+                              <span className="text-[10px] text-destructive/70">Review soon</span>
+                            </div>
+                          </Button>
+                          <Button
+                            onClick={() => handleResponse('good')}
+                            disabled={isCompleting}
+                            className="h-24 flex flex-col gap-3 bg-primary hover:bg-primary/90 transition-all group shadow-md hover:shadow-lg"
+                          >
+                            <span className="text-3xl group-hover:scale-110 transition-transform">😊</span>
+                            <div className="flex flex-col items-center">
+                              <span className="text-sm font-bold text-primary-foreground">Good</span>
+                              <span className="text-[10px] text-primary-foreground/80">+10 XP</span>
+                            </div>
+                          </Button>
+                          <Button
+                            onClick={() => handleResponse('easy')}
+                            disabled={isCompleting}
+                            variant="outline"
+                            className="h-24 flex flex-col gap-3 border-green-500/20 bg-green-500/5 hover:bg-green-500/10 hover:border-green-500/40 transition-all group"
+                          >
+                            <span className="text-3xl group-hover:scale-110 transition-transform">🦄</span>
+                            <div className="flex flex-col items-center">
+                              <span className="text-sm font-bold text-green-600">Easy</span>
+                              <span className="text-[10px] text-green-600/70">+15 XP</span>
+                            </div>
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
 
-      <TabsContent value="voice">
-        <VoiceStudyMode
-          deckTitle={deck?.title || "Flashcard Deck"}
-          flashcards={flashcards}
-        />
-      </TabsContent>
-    </Tabs>
-  </div>
+                    {/* Voting */}
+                    <div className="flex items-center gap-2">
+                      <FlashcardRating
+                        flashcardId={currentCard.id}
+                        upvotes={currentCard.upvotes || 0}
+                        downvotes={currentCard.downvotes || 0}
+                      />
+                    </div>
+
+                    {/* Alternative Solutions */}
+                    <div className="pt-4">
+                      <AlternativeSolutions flashcardId={currentCard.id} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Sidebar (Right Column) */}
+              <div className="lg:col-span-4 space-y-6">
+                <div className="sticky top-24">
+                  <AITutor
+                    question={currentCard.question}
+                    answer={currentCard.answer}
+                  />
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="voice">
+            <VoiceStudyMode
+              deckTitle={deck?.title || "Flashcard Deck"}
+              flashcards={flashcards}
+            />
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 };

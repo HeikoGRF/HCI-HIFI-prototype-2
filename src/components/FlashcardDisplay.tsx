@@ -8,9 +8,16 @@ interface FlashcardDisplayProps {
   answer: string;
   isFlipped?: boolean;
   onFlip?: (isShowingAnswer: boolean) => void;
+  showFlipButton?: boolean;
 }
 
-const FlashcardDisplay = ({ question, answer, isFlipped: controlledFlipped, onFlip }: FlashcardDisplayProps) => {
+const FlashcardDisplay = ({
+  question,
+  answer,
+  isFlipped: controlledFlipped,
+  onFlip,
+  showFlipButton = true
+}: FlashcardDisplayProps) => {
   const [internalFlipped, setInternalFlipped] = useState(false);
   const isFlipped = controlledFlipped !== undefined ? controlledFlipped : internalFlipped;
 
@@ -30,9 +37,9 @@ const FlashcardDisplay = ({ question, answer, isFlipped: controlledFlipped, onFl
 
   return (
     <div className="perspective-1000">
-      <Card 
+      <Card
         className={`
-          relative w-full h-80 cursor-pointer transition-all duration-500 shadow-elevated
+          relative w-full h-80 cursor-pointer transition-all duration-500 shadow-elevated rounded-2xl
           ${isFlipped ? 'rotate-y-180' : ''}
         `}
         onClick={handleFlip}
@@ -42,8 +49,8 @@ const FlashcardDisplay = ({ question, answer, isFlipped: controlledFlipped, onFl
         }}
       >
         {/* Front - Question */}
-        <CardContent 
-          className="absolute inset-0 flex flex-col items-center justify-center p-8 backface-hidden"
+        <CardContent
+          className="absolute inset-0 flex flex-col items-center justify-center p-8 backface-hidden rounded-2xl"
           style={{ backfaceVisibility: 'hidden' }}
         >
           <div className="text-sm text-muted-foreground mb-4 flex items-center gap-2">
@@ -59,9 +66,9 @@ const FlashcardDisplay = ({ question, answer, isFlipped: controlledFlipped, onFl
         </CardContent>
 
         {/* Back - Answer */}
-        <CardContent 
-          className="absolute inset-0 flex flex-col items-center justify-center p-8 backface-hidden gradient-primary text-white"
-          style={{ 
+        <CardContent
+          className="absolute inset-0 flex flex-col items-center justify-center p-8 backface-hidden gradient-primary text-white rounded-2xl"
+          style={{
             backfaceVisibility: 'hidden',
             transform: 'rotateY(180deg)'
           }}
@@ -79,17 +86,19 @@ const FlashcardDisplay = ({ question, answer, isFlipped: controlledFlipped, onFl
         </CardContent>
       </Card>
 
-      <div className="text-center mt-4">
-        <Button 
-          onClick={handleFlip}
-          variant="outline"
-          size="sm"
-          className="gap-2"
-        >
-          <RotateCw className="w-4 h-4" />
-          {isFlipped ? 'Show Question' : 'Show Answer'}
-        </Button>
-      </div>
+      {showFlipButton && (
+        <div className="text-center mt-4">
+          <Button
+            onClick={handleFlip}
+            variant="outline"
+            size="sm"
+            className="gap-2"
+          >
+            <RotateCw className="w-4 h-4" />
+            {isFlipped ? 'Show Question' : 'Show Answer'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

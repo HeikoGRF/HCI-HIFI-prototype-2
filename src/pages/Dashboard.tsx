@@ -200,7 +200,7 @@ const Dashboard = () => {
 
       <main className="container mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
         {/* Stats Summary - Compact */}
-        <Card 
+        <Card
           className="shadow-card hover:shadow-elevated transition-all cursor-pointer group border-l-4 border-l-primary mb-6 sm:mb-8"
           onClick={() => navigate("/statistics")}
         >
@@ -297,51 +297,42 @@ const Dashboard = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+            <div className="space-y-3">
               {decks.map((deck) => (
                 <Card
                   key={deck.id}
-                  className="shadow-card hover:shadow-elevated transition-all cursor-pointer group border-2 hover:border-primary/50"
+                  className="shadow-card hover:shadow-elevated transition-all cursor-pointer group border-2 hover:border-primary/50 flex flex-row items-center"
                   onClick={() => {
                     sessionStorage.setItem("deckDetailsReferrer", "/dashboard");
                     navigate(`/deck/${deck.id}`);
                   }}
                 >
-                  <CardHeader>
+                  <CardHeader className="flex-1 py-3">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         <CardTitle className="text-xl group-hover:text-primary transition-colors line-clamp-1">
                           {deck.title}
                         </CardTitle>
-                        <CardDescription className="mt-2 line-clamp-2">
+                        <CardDescription className="mt-2 line-clamp-1">
                           {deck.description}
                         </CardDescription>
                       </div>
-                      <Badge variant="secondary" className="shrink-0 bg-primary/10 text-primary border-primary/20">
-                        {deck.card_count} cards
-                      </Badge>
                     </div>
                   </CardHeader>
-                  {deck.subtopics && deck.subtopics.length > 0 && (
-                    <CardContent>
-                      <div className="flex flex-wrap gap-2">
+                  <CardContent className="py-3 flex items-center gap-4 border-l border-border/50 pl-4">
+                    <Badge variant="secondary" className="shrink-0 bg-primary/10 text-primary border-primary/20">
+                      {deck.card_count} cards
+                    </Badge>
+                    {deck.subtopics && deck.subtopics.length > 0 && (
+                      <div className="flex -space-x-2 overflow-hidden">
                         {deck.subtopics.slice(0, 3).map((subtopic) => (
-                          <Badge
-                            key={subtopic.id}
-                            variant="outline"
-                            className="text-xs"
-                          >
-                            {subtopic.name}
-                          </Badge>
+                          <div key={subtopic.id} className="w-6 h-6 rounded-full bg-secondary border-2 border-background flex items-center justify-center text-[10px]" title={subtopic.name}>
+                            {subtopic.name[0]}
+                          </div>
                         ))}
-                        {deck.subtopics.length > 3 && (
-                          <Badge variant="outline" className="text-xs">
-                            +{deck.subtopics.length - 3} more
-                          </Badge>
-                        )}
                       </div>
-                    </CardContent>
-                  )}
+                    )}
+                  </CardContent>
                 </Card>
               ))}
             </div>
